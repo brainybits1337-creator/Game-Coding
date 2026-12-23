@@ -28,3 +28,13 @@ godot --headless --fixed-fps 60 res://tests/playtest.tscn
 ```
 
 Der Test spielt vom ersten Spatenstich bis zum Sarkophag und prüft dabei auch, ob jede Schicht genug Geld für das nächste Werkzeug einbringt.
+
+## Browser-Version bauen
+
+```
+godot --headless --export-release Web
+python3 tools/package_web.py
+```
+
+Das Ergebnis liegt in `build/web`. Für Mac und Windows gibt es die Exporte `macOS` und `Windows`.
+Der Ordner `build` mit den Unterordnern `web`, `macos` und `windows` muss vorher angelegt sein.
