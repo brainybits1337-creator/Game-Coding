@@ -1,36 +1,55 @@
 keys,de,en
-TITLE,LETZTE GLUT,LAST EMBER
-SUBTITLE,Dein Licht ist dein Leben. Und deine Munition.,Your light is your life. And your ammo.
+TITLE,SCHATZGRÄBER,TREASURE DIGGER
+SUBTITLE,"Ganz unten liegt der goldene Sarkophag. Grab dich hin.","The golden sarcophagus lies at the very bottom. Dig your way down."
 START,Spielen,Play
 QUIT,Beenden,Quit
 RESUME,Weiter,Resume
-RESTART,Neue Nacht,New night
+RESTART,Neu anfangen,Start over
 PAUSED,Pause,Paused
-HELP,"WASD: laufen   Maus: zielen und schießen   Leertaste: Sprint   Esc: Pause
-Gamepad: linker Stick laufen, rechter Stick zielen und schießen, RB Sprint","WASD: move   Mouse: aim and shoot   Space: dash   Esc: pause
-Gamepad: left stick to move, right stick to aim and shoot, RB to dash"
-CHOOSE,Die Glut wird stärker,The ember grows stronger
-LOST,Dein Licht ist erloschen,Your light has gone out
-WON,Der Morgen graut. Du hast überlebt!,Dawn breaks. You survived!
-RESULT,Zeit %s   Besiegt %d   Bestzeit %s,Time %s   Defeated %d   Best time %s
-LEVEL,Stufe %d,Level %d
-DAWN,Morgengrauen in %s,Dawn in %s
-BOSS,Die Finsternis erwacht,The Darkness awakens
-UP_DAMAGE,Heiße Funken,Hot sparks
-UP_DAMAGE_D,+35 % Schaden,+35% damage
-UP_RATE,Flackern,Flicker
-UP_RATE_D,+20 % Feuerrate,+20% fire rate
-UP_THRIFT,Sparflamme,Low flame
-UP_THRIFT_D,Schüsse kosten 25 % weniger Licht,Shots cost 25% less light
-UP_MAX,Großer Docht,Bigger wick
-UP_MAX_D,+25 maximales Licht und 25 Licht sofort,+25 maximum light and 25 light now
-UP_SPEED,Rückenwind,Tailwind
-UP_SPEED_D,+12 % Lauftempo,+12% move speed
-UP_MULTI,Funkenregen,Spark shower
-UP_MULTI_D,+1 Funke pro Schuss,+1 spark per shot
-UP_PIERCE,Durchglühen,Burn through
-UP_PIERCE_D,Funken durchdringen +1 Gegner,Sparks pierce +1 enemy
-UP_MAGNET,Sog,Pull
-UP_MAGNET_D,+60 % Sammelradius,+60% pickup radius
-UP_DASH,Feuerspur,Fire trail
-UP_DASH_D,Sprint verbrennt Gegner (+3 Schaden),Dash burns enemies (+3 damage)
+HELP,"WASD: laufen   Maus: umsehen   Linke Maustaste halten: graben   Leertaste: springen
+E: benutzen, ein- und aussteigen   F halten: mit der Seilwinde nach oben   Esc: Pause","WASD: move   Mouse: look   Hold left mouse button: dig   Space: jump
+E: use, enter and leave   Hold F: winch back to the surface   Esc: pause"
+MONEY,%d €,%d €
+PACK,Rucksack %d / %d,Backpack %d / %d
+DEPTH,Tiefe %d m,Depth %d m
+DETECTOR,Schatz-Detektor,Treasure detector
+TOO_HARD,Zu hart. Du brauchst besseres Werkzeug.,Too hard. You need a better tool.
+BEDROCK,Hier kannst du nicht graben.,You cannot dig here.
+PACK_FULL,Rucksack voll. Verkaufe deine Funde oben am Laden.,Backpack full. Sell your finds at the shop above.
+FOUND,Gefunden: %s (%d €),Found: %s (%d €)
+SOLD,Verkauft für %d €,Sold for %d €
+USE_SHOP,E: verkaufen und einkaufen,E: sell and buy
+USE_MACHINE,E: einsteigen,E: get in
+MACHINE_HELP,"W/S: fahren   Maus: lenken   Linke Maustaste: bohren   E: aussteigen   F halten: nach oben","W/S: drive   Mouse: steer   Left mouse button: drill   E: get out   Hold F: to the surface"
+WINCH,Seilwinde zieht dich hoch …,The winch pulls you up …
+SHOP,Laden,Shop
+CLOSE,Weitergraben,Keep digging
+OWNED,gekauft,owned
+WON,Du hast den goldenen Sarkophag gefunden!,You found the golden sarcophagus!
+WON_TEXT,Spielzeit %s   Verdient %d €,Time %s   Earned %d €
+KEEP_GOING,Weiterspielen,Keep playing
+UP_SHOVEL,Breite Schaufel,Wide shovel
+UP_SHOVEL_D,Gräbt größere Löcher,Digs bigger holes
+UP_HAMMER,Presslufthammer,Jackhammer
+UP_HAMMER_D,"Gräbt schnell und kommt durch Lehm","Digs fast and gets through clay"
+UP_PACK,Größerer Rucksack,Bigger backpack
+UP_PACK_D,+6 Plätze,+6 slots
+UP_LAMP,Starke Lampe,Strong lamp
+UP_LAMP_D,Leuchtet weiter und heller,Shines further and brighter
+UP_DETECTOR,Besserer Detektor,Better detector
+UP_DETECTOR_D,Spürt Schätze aus größerer Entfernung auf,Senses treasures from further away
+UP_MACHINE,Bohrfahrzeug,Drill vehicle
+UP_MACHINE_D,"Fahrbar, bohrt durch Fels und trägt 20 Funde mehr","Drivable, drills through rock and carries 20 more finds"
+UP_DRILL,Diamantbohrkopf,Diamond drill head
+UP_DRILL_D,Das Bohrfahrzeug kommt durch Basalt,The drill vehicle gets through basalt
+COAL,Kohle,Coal
+COPPER,Kupfer,Copper
+SILVER,Silber,Silver
+GOLD,Gold,Gold
+EMERALD,Smaragd,Emerald
+RUBY,Rubin,Ruby
+COINS,Münztopf,Pot of coins
+SKULL,Dino-Schädel,Dinosaur skull
+MASK,Goldmaske,Golden mask
+CROWN,Kristallkrone,Crystal crown
+SARCOPHAGUS,Goldener Sarkophag,Golden sarcophagus

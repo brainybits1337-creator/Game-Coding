@@ -1,51 +1,50 @@
 class_name Game
-extends Node2D
-## Runs one night: spawning, collisions, levelling, winning and losing.
+extends Node3D
+## Connects digging, finds, shop and vehicle.
 
-enum State { TITLE, PLAYING, CHOOSING, PAUSED, OVER }
+enum State { TITLE, PLAYING, SHOP, PAUSED }
 
-const NIGHT := 300.0
-const BOSS_TIME := 240.0
-const MAX_ENEMIES := 90
-const SPARK_SPEED := 760.0
-const SPIT_SPEED := 230.0
-const SPIT_DAMAGE := 10.0
-const SAVE_PATH := "user://save.cfg"
+const START := Vector3(0.0, 1.2, 12.3)
+const PICKUP_RANGE := 2.3
+const MACHINE_PICKUP_RANGE := 3.4
+const SHOP_RANGE := 3.2
+const MACHINE_RANGE := 3.0
+const WINCH_TIME := 1.2
 
 var state := State.TITLE
+var money := 0
+var earned := 0
 var time := 0.0
-var kills := 0
-var level := 1
-var xp := 0
-var best := 0.0
+var owned := {}
+var carried: Array[String] = []
+var finds: Array[Find] = []
 var won := false
+var driving := false
+var terrain: Terrain
 var player: Player
-var enemies: Array[Enemy] = []
-var shots: Array[Projectile] = []
-var embers: Array[Ember] = []
-var taken := {}
+var machine: Machine
+var view := View.new()
 var hud := Hud.new()
 
-var _world := Node2D.new()
-var _ground := Ground.new()
-var _camera := Camera2D.new()
-var _darkness := CanvasModulate.new()
-var _spawn_wait := 0.0
-var _shake := 0.0
-var _boss_spawned := false
+var _surroundings := Surroundings.new()
+var _dust := CPUParticles3D.new()
+var _winch := 0.0
+var _beep_wait := 0.0
+var _hint_wait := 0.0
+var _was_captured := false
 
 
 func _ready() -> void:
-	_darkness.color = Color(0.05, 0.05, 0.085)
-	add_child(_darkness)
-	add_child(_ground)
-	add_child(_world)
-	add_child(_camera)
+	add_child(_surroundings)
+	add_child(view)
 	add_child(hud)
+	_build_dust()
+	player = Player.new(view)
+	player.dig_requested.connect(_on_dig)
+	add_child(player)
 	hud.start_pressed.connect(start)
-	hud.resume_pressed.connect(_resume)
-	hud.upgrade_chosen.connect(choose_upgrade)
-	_load_best()
+	hud.resume_pressed.connect(resume)
+	hud.buy_pressed.connect(buy)
 	_reset()
 	hud.show_title()
 
@@ -55,251 +54,278 @@ func _process(delta: float) -> void:
 		var full := DisplayServer.window_get_mode() == DisplayServer.WINDOW_MODE_FULLSCREEN
 		DisplayServer.window_set_mode(
 			DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
-	if Input.is_action_just_pressed("pause"):
-		if state == State.PLAYING:
-			state = State.PAUSED
-			hud.show_pause()
-		elif state == State.PAUSED:
-			_resume()
-	step(minf(delta, 0.05))
+	terrain.rebuild(2)
+	if state != State.PLAYING:
+		if Input.is_action_just_pressed("pause") and state != State.TITLE:
+			resume()
+		return
+	# Browsers release the mouse on Esc without telling the game about the key.
+	var captured := Input.mouse_mode == Input.MOUSE_MODE_CAPTURED
+	if Input.is_action_just_pressed("pause") or (_was_captured and not captured):
+		pause()
+		return
+	_was_captured = captured
+	time += delta
+	_hint_wait -= delta
+	_collect()
+	_use(delta)
+	var here := position_now()
+	_surroundings.set_depth(-here.y)
+	var brightness := 5.5 if owned.has("UP_LAMP") else 3.0
+	view.lamp.light_energy = brightness * clampf(-here.y / 2.5, 0.0, 1.0)
+	var strength := _detect(here, delta)
+	hud.update_status(money, carried.size(), Shop.capacity(owned), -here.y + 0.85, strength)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if state == State.PLAYING and event is InputEventMouseButton and event.is_pressed():
+		_capture_mouse()
 
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_APPLICATION_FOCUS_OUT and state == State.PLAYING:
-		state = State.PAUSED
-		hud.show_pause()
+		pause()
 
 
 func start() -> void:
 	_reset()
+	resume()
+
+
+func resume() -> void:
 	state = State.PLAYING
 	hud.hide_menu()
+	view.enabled = true
+	player.active = not driving
+	if machine:
+		machine.driven = driving
+	_capture_mouse()
 
 
-## Advances the simulation. Tests call this directly to run faster than real time.
-func step(delta: float) -> void:
-	if state == State.PLAYING:
-		time += delta
-		player.step(delta)
-		_spawn(delta)
-		_step_enemies(delta)
-		_step_shots(delta)
-		_step_embers(delta)
-		hud.update_status(player, float(xp) / xp_needed(), level, NIGHT - time)
-		if state == State.PLAYING and time >= NIGHT:
-			_finish(true)
-	_shake = maxf(_shake - delta * 30.0, 0.0)
-	_camera.position = player.position
-	_camera.offset = Vector2(randf_range(-1, 1), randf_range(-1, 1)) * _shake
-	_ground.follow(player.position, get_viewport_rect().size)
+func pause() -> void:
+	_stop(State.PAUSED)
+	hud.show_pause()
 
 
-func xp_needed() -> int:
-	return 5 + level * 4
+func open_shop() -> void:
+	var sum := 0
+	for key in carried:
+		sum += Find.TYPES[key].value
+	carried.clear()
+	money += sum
+	earned += sum
+	if sum > 0:
+		hud.toast(tr("SOLD") % sum)
+		Sfx.play("sell")
+	_stop(State.SHOP)
+	hud.show_shop(money, owned)
 
 
-func choose_upgrade(key: String) -> void:
-	taken[key] = taken.get(key, 0) + 1
-	Upgrades.apply(key, player)
-	player.safe_time = maxf(player.safe_time, 0.5)
-	state = State.PLAYING
-	hud.hide_menu()
+func buy(key: String) -> bool:
+	var price := Shop.price(key, owned)
+	if price < 0 or price > money:
+		return false
+	money -= price
+	owned[key] = owned.get(key, 0) + 1
+	Sfx.play("buy")
+	_apply_upgrades()
+	if state == State.SHOP:
+		hud.show_shop(money, owned)
+	return true
+
+
+func enter_machine() -> void:
+	driving = true
+	player.active = false
+	machine.driven = true
+	view.pitch_limit = Machine.PITCH_LIMIT
+	view.turn(Vector2.ZERO)
+	hud.toast(tr("MACHINE_HELP"))
+
+
+func leave_machine() -> void:
+	driving = false
+	machine.driven = false
+	# The space behind the vehicle has just been cut free or is above ground.
+	player.global_position = machine.global_position - view.direction() * 1.7 + Vector3.UP * 0.6
+	terrain.dig(player.global_position, 1.3, Shop.drill_power(owned))
+	player.active = true
+	view.pitch_limit = 1.5
+
+
+func winch_up() -> void:
+	if driving:
+		machine.global_position = Surroundings.MACHINE_SPOT
+		machine.velocity = Vector3.ZERO
+	else:
+		player.global_position = START
+		player.velocity = Vector3.ZERO
+
+
+func position_now() -> Vector3:
+	return machine.global_position if driving else player.global_position
 
 
 func _reset() -> void:
-	for child in _world.get_children():
-		child.queue_free()
-	enemies.clear()
-	shots.clear()
-	embers.clear()
-	taken.clear()
+	if terrain:
+		terrain.queue_free()
+	for find in finds:
+		find.queue_free()
+	if machine:
+		machine.queue_free()
+		machine = null
+	terrain = Terrain.new()
+	add_child(terrain)
+	finds = Find.scatter(self)
+	money = 0
+	earned = 0
 	time = 0.0
-	kills = 0
-	level = 1
-	xp = 0
+	owned = {}
+	carried.clear()
 	won = false
-	_spawn_wait = 1.0
-	_boss_spawned = false
-	player = Player.new()
-	player.fired.connect(_on_fired)
-	player.died.connect(_finish.bind(false))
-	_world.add_child(player)
+	driving = false
+	player.global_position = START
+	player.active = false
+	view.pitch_limit = 1.5
+	view.aim(0.0, -0.25)
+	view.follow(START + Vector3.UP * Player.EYES)
+	_apply_upgrades()
 
 
-func _resume() -> void:
-	state = State.PLAYING
-	hud.hide_menu()
+func _stop(new_state: State) -> void:
+	state = new_state
+	view.enabled = false
+	player.active = false
+	if machine:
+		machine.driven = false
+	_was_captured = false
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 
 
-func _finish(victory: bool) -> void:
-	if state == State.OVER:
-		return
-	state = State.OVER
-	won = victory
-	best = maxf(best, time)
-	_save_best()
-	Sfx.play("win" if victory else "lose")
-	hud.show_end(victory, time, kills, best)
+func _capture_mouse() -> void:
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
-func _spawn(delta: float) -> void:
-	if time >= BOSS_TIME and not _boss_spawned:
-		_boss_spawned = true
-		_add_enemy("boss")
-		hud.notice("BOSS")
-		Sfx.play("boss")
-	_spawn_wait -= delta
-	if _spawn_wait > 0.0 or enemies.size() >= MAX_ENEMIES:
-		return
-	_spawn_wait = lerpf(1.25, 0.3, minf(time / BOSS_TIME, 1.0))
-	var roll := randf()
-	if time > 90.0 and roll < 0.07:
-		_add_enemy("brute")
-	elif time > 60.0 and roll < 0.2:
-		_add_enemy("spitter")
-	elif time > 25.0 and roll < 0.45:
-		_add_enemy("runner")
+func _apply_upgrades() -> void:
+	player.tool_delay = Shop.hand_tool(owned).delay
+	player.use_hammer(owned.has("UP_HAMMER"))
+	view.lamp.spot_range = 24.0 if owned.has("UP_LAMP") else 13.0
+	if owned.has("UP_MACHINE") and machine == null:
+		machine = Machine.new(view)
+		machine.drill_requested.connect(_on_drill)
+		add_child(machine)
+		machine.global_position = Surroundings.MACHINE_SPOT
+
+
+func _on_dig(point: Vector3) -> void:
+	var tool := Shop.hand_tool(owned)
+	_cut(point, tool.radius, tool.power, "dig")
+
+
+func _on_drill(point: Vector3) -> void:
+	_cut(point, Machine.DRILL_RADIUS, Shop.drill_power(owned), "drill")
+
+
+func _cut(point: Vector3, radius: float, power: int, sound: String) -> void:
+	terrain.dig(point, radius, power)
+	var hardness := Terrain.hardness_at(point)
+	_dust.global_position = point
+	_dust.color = Terrain.color_at(point)
+	_dust.restart()
+	var stuck := hardness > power
+	Sfx.play("hard" if stuck else sound)
+	if stuck and _hint_wait <= 0.0:
+		_hint_wait = 3.0
+		hud.toast(tr("BEDROCK" if hardness == Terrain.BEDROCK else "TOO_HARD"))
+
+
+func _collect() -> void:
+	var here := position_now()
+	var reach := MACHINE_PICKUP_RANGE if driving else PICKUP_RANGE
+	for i in range(finds.size() - 1, -1, -1):
+		var find := finds[i]
+		if find.position.distance_to(here) > reach or not terrain.is_open(find.position):
+			continue
+		# The final treasure always fits.
+		if carried.size() >= Shop.capacity(owned) and find.type != "SARCOPHAGUS":
+			if _hint_wait <= 0.0:
+				_hint_wait = 4.0
+				hud.toast(tr("PACK_FULL"))
+			continue
+		carried.append(find.type)
+		finds.remove_at(i)
+		find.queue_free()
+		hud.toast(tr("FOUND") % [tr(find.type), find.value])
+		Sfx.play("treasure" if find.treasure else "pickup")
+		if find.type == "SARCOPHAGUS":
+			_win()
+			return
+
+
+func _win() -> void:
+	won = true
+	Sfx.play("win")
+	_stop(State.PAUSED)
+	hud.show_win(time, earned)
+
+
+func _use(delta: float) -> void:
+	var near_shop := position_now().distance_to(Surroundings.SHOP) < SHOP_RANGE + (1.5 if driving else 0.0)
+	var near_machine := machine != null and not driving \
+		and player.global_position.distance_to(machine.global_position) < MACHINE_RANGE
+	var text := ""
+	if near_shop:
+		text = tr("USE_SHOP")
+	elif near_machine:
+		text = tr("USE_MACHINE")
+	if Input.is_action_pressed("winch"):
+		text = tr("WINCH")
+		_winch += delta
+		if _winch >= WINCH_TIME:
+			_winch = 0.0
+			winch_up()
 	else:
-		_add_enemy("shade")
+		_winch = 0.0
+	hud.prompt(text)
+	if Input.is_action_just_pressed("use"):
+		if near_shop:
+			open_shop()
+		elif near_machine:
+			enter_machine()
+		elif driving:
+			leave_machine()
 
 
-func _add_enemy(type: String) -> void:
-	var enemy := Enemy.create(type, 1.0 if type == "boss" else 1.0 + time / 150.0)
-	enemy.position = player.position + Vector2.from_angle(randf() * TAU) * randf_range(620.0, 760.0)
-	enemy.spat.connect(_on_spat)
-	enemies.append(enemy)
-	_world.add_child(enemy)
+## Beeps faster and higher the closer the next treasure is.
+func _detect(here: Vector3, delta: float) -> float:
+	var nearest := INF
+	for find in finds:
+		if find.treasure:
+			nearest = minf(nearest, find.position.distance_to(here))
+	var strength := clampf(1.0 - nearest / Shop.detector_range(owned), 0.0, 1.0)
+	_beep_wait -= delta
+	if strength > 0.0 and _beep_wait <= 0.0:
+		_beep_wait = lerpf(1.6, 0.18, strength)
+		Sfx.play("beep", lerpf(0.7, 1.5, strength))
+	return strength
 
 
-func _step_enemies(delta: float) -> void:
-	for i in range(enemies.size() - 1, -1, -1):
-		var enemy := enemies[i]
-		enemy.step(delta, player.position)
-		# Comparing with one random neighbour per frame is enough to keep packs apart.
-		var other: Enemy = enemies.pick_random()
-		var gap := enemy.position - other.position
-		var overlap := enemy.radius + other.radius - gap.length()
-		if other != enemy and overlap > 0.0 and enemy.type != "boss":
-			enemy.push += gap.normalized() * overlap * 6.0
-
-		var distance := enemy.position.distance_to(player.position)
-		if distance > 1500.0 and enemy.type != "boss":
-			enemies.remove_at(i)
-			enemy.queue_free()
-		elif distance < enemy.radius + Player.RADIUS:
-			if player.dash_left > 0.0 and player.dash_damage > 0.0:
-				if enemy.burn_wait <= 0.0:
-					enemy.burn_wait = Player.DASH_TIME
-					_damage(enemy, player.dash_damage, player.velocity.normalized())
-			else:
-				_hurt_player(enemy.hurt, enemy.position)
-
-
-func _step_shots(delta: float) -> void:
-	for i in range(shots.size() - 1, -1, -1):
-		var shot := shots[i]
-		var alive := shot.step(delta)
-		if shot.hostile:
-			if alive and shot.position.distance_to(player.position) < Player.RADIUS + 7.0:
-				alive = not _hurt_player(shot.damage, shot.position)
-		elif alive:
-			alive = _hit_enemies(shot)
-		if not alive:
-			shots.remove_at(i)
-			shot.queue_free()
-
-
-func _hit_enemies(shot: Projectile) -> bool:
-	for enemy: Enemy in enemies.duplicate():
-		if shot.struck.has(enemy.get_instance_id()):
-			continue
-		if shot.position.distance_squared_to(enemy.position) > pow(enemy.radius + 7.0, 2.0):
-			continue
-		shot.struck[enemy.get_instance_id()] = true
-		_damage(enemy, shot.damage, shot.velocity.normalized())
-		if shot.pierce <= 0:
-			return false
-		shot.pierce -= 1
-	return true
-
-
-func _damage(enemy: Enemy, amount: float, direction: Vector2) -> void:
-	if not enemy.take(amount, direction):
-		Sfx.play("hit")
-		return
-	kills += 1
-	Sfx.play("kill")
-	for i in enemy.embers:
-		var ember := Ember.new()
-		ember.position = enemy.position
-		embers.append(ember)
-		_world.add_child(ember)
-	if enemy.type == "boss":
-		_shake = 22.0
-	enemies.erase(enemy)
-	enemy.queue_free()
-
-
-func _step_embers(delta: float) -> void:
-	for i in range(embers.size() - 1, -1, -1):
-		var ember := embers[i]
-		var collected := ember.step(delta, player)
-		if collected:
-			player.feed(Ember.LIGHT)
-			xp += 1
-			Sfx.play("ember")
-		if collected or ember.life <= 0.0:
-			embers.remove_at(i)
-			ember.queue_free()
-	if state == State.PLAYING and xp >= xp_needed():
-		_level_up()
-
-
-func _level_up() -> void:
-	var options := Upgrades.pick(taken, 3)
-	xp -= xp_needed()
-	level += 1
-	if options.is_empty():
-		return
-	state = State.CHOOSING
-	Sfx.play("level")
-	hud.show_upgrades(options)
-
-
-func _hurt_player(amount: float, from: Vector2) -> bool:
-	if state != State.PLAYING or not player.hurt(amount, from):
-		return false
-	_shake = 10.0
-	Sfx.play("hurt")
-	if player.light <= 0.0:
-		_finish(false)
-	return true
-
-
-func _on_fired(origin: Vector2, direction: Vector2) -> void:
-	Sfx.play("shoot")
-	for i in player.shots:
-		var angle := (i - (player.shots - 1) / 2.0) * 0.14
-		_add_shot(Projectile.create(
-			origin, direction.rotated(angle) * SPARK_SPEED, player.damage, player.pierce, false))
-
-
-func _on_spat(origin: Vector2, direction: Vector2) -> void:
-	_add_shot(Projectile.create(origin, direction * SPIT_SPEED, SPIT_DAMAGE, 0, true))
-
-
-func _add_shot(shot: Projectile) -> void:
-	shots.append(shot)
-	_world.add_child(shot)
-
-
-func _load_best() -> void:
-	var save := ConfigFile.new()
-	if save.load(SAVE_PATH) == OK:
-		best = save.get_value("score", "best_time", 0.0)
-
-
-func _save_best() -> void:
-	var save := ConfigFile.new()
-	save.set_value("score", "best_time", best)
-	save.save(SAVE_PATH)
+func _build_dust() -> void:
+	var crumb := BoxMesh.new()
+	crumb.size = Vector3.ONE * 0.06
+	var look := StandardMaterial3D.new()
+	look.vertex_color_use_as_albedo = true
+	look.vertex_color_is_srgb = true
+	crumb.material = look
+	_dust.mesh = crumb
+	_dust.emitting = false
+	_dust.one_shot = true
+	_dust.explosiveness = 1.0
+	_dust.amount = 18
+	_dust.lifetime = 0.6
+	_dust.direction = Vector3.UP
+	_dust.spread = 80.0
+	_dust.initial_velocity_min = 1.5
+	_dust.initial_velocity_max = 4.0
+	_dust.gravity = Vector3.DOWN * 12.0
+	add_child(_dust)
