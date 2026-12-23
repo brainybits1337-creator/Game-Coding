@@ -1,0 +1,36 @@
+keys,de,en
+TITLE,LETZTE GLUT,LAST EMBER
+SUBTITLE,Dein Licht ist dein Leben. Und deine Munition.,Your light is your life. And your ammo.
+START,Spielen,Play
+QUIT,Beenden,Quit
+RESUME,Weiter,Resume
+RESTART,Neue Nacht,New night
+PAUSED,Pause,Paused
+HELP,"WASD: laufen   Maus: zielen und schießen   Leertaste: Sprint   Esc: Pause
+Gamepad: linker Stick laufen, rechter Stick zielen und schießen, RB Sprint","WASD: move   Mouse: aim and shoot   Space: dash   Esc: pause
+Gamepad: left stick to move, right stick to aim and shoot, RB to dash"
+CHOOSE,Die Glut wird stärker,The ember grows stronger
+LOST,Dein Licht ist erloschen,Your light has gone out
+WON,Der Morgen graut. Du hast überlebt!,Dawn breaks. You survived!
+RESULT,Zeit %s   Besiegt %d   Bestzeit %s,Time %s   Defeated %d   Best time %s
+LEVEL,Stufe %d,Level %d
+DAWN,Morgengrauen in %s,Dawn in %s
+BOSS,Die Finsternis erwacht,The Darkness awakens
+UP_DAMAGE,Heiße Funken,Hot sparks
+UP_DAMAGE_D,+35 % Schaden,+35% damage
+UP_RATE,Flackern,Flicker
+UP_RATE_D,+20 % Feuerrate,+20% fire rate
+UP_THRIFT,Sparflamme,Low flame
+UP_THRIFT_D,Schüsse kosten 25 % weniger Licht,Shots cost 25% less light
+UP_MAX,Großer Docht,Bigger wick
+UP_MAX_D,+25 maximales Licht und 25 Licht sofort,+25 maximum light and 25 light now
+UP_SPEED,Rückenwind,Tailwind
+UP_SPEED_D,+12 % Lauftempo,+12% move speed
+UP_MULTI,Funkenregen,Spark shower
+UP_MULTI_D,+1 Funke pro Schuss,+1 spark per shot
+UP_PIERCE,Durchglühen,Burn through
+UP_PIERCE_D,Funken durchdringen +1 Gegner,Sparks pierce +1 enemy
+UP_MAGNET,Sog,Pull
+UP_MAGNET_D,+60 % Sammelradius,+60% pickup radius
+UP_DASH,Feuerspur,Fire trail
+UP_DASH_D,Sprint verbrennt Gegner (+3 Schaden),Dash burns enemies (+3 damage)
