@@ -1,0 +1,322 @@
+{
+ "cardboard": [
+  0,
+  0
+ ],
+ "plank_a": [
+  1,
+  0
+ ],
+ "plank_b": [
+  2,
+  0
+ ],
+ "bag_black": [
+  3,
+  0
+ ],
+ "bag_blue": [
+  4,
+  0
+ ],
+ "rust": [
+  5,
+  0
+ ],
+ "zinc": [
+  6,
+  0
+ ],
+ "red_paint": [
+  7,
+  0
+ ],
+ "blue_paint": [
+  0,
+  1
+ ],
+ "tread": [
+  1,
+  1
+ ],
+ "enamel": [
+  2,
+  1
+ ],
+ "steel": [
+  3,
+  1
+ ],
+ "yellow_paint": [
+  4,
+  1
+ ],
+ "newspaper": [
+  5,
+  1
+ ],
+ "leather": [
+  6,
+  1
+ ],
+ "copper": [
+  7,
+  1
+ ],
+ "fabric": [
+  0,
+  2
+ ],
+ "washer": [
+  1,
+  2
+ ],
+ "tv": [
+  2,
+  2
+ ],
+ "microwave": [
+  3,
+  2
+ ],
+ "tower": [
+  4,
+  2
+ ],
+ "circuit": [
+  5,
+  2
+ ],
+ "speaker": [
+  6,
+  2
+ ],
+ "radio": [
+  7,
+  2
+ ],
+ "fridge": [
+  0,
+  3
+ ],
+ "radiator": [
+  1,
+  3
+ ],
+ "aircon": [
+  2,
+  3
+ ],
+ "stove": [
+  3,
+  3
+ ],
+ "rim": [
+  4,
+  3
+ ],
+ "battery": [
+  5,
+  3
+ ],
+ "keyboard": [
+  6,
+  3
+ ],
+ "server": [
+  7,
+  3
+ ],
+ "engine": [
+  0,
+  4
+ ],
+ "soup": [
+  1,
+  4
+ ],
+ "peas": [
+  2,
+  4
+ ],
+ "cola": [
+  3,
+  4
+ ],
+ "lemonade": [
+  4,
+  4
+ ],
+ "volt": [
+  5,
+  4
+ ],
+ "juice": [
+  6,
+  4
+ ],
+ "milk": [
+  7,
+  4
+ ],
+ "pizza": [
+  0,
+  5
+ ],
+ "cereal": [
+  1,
+  5
+ ],
+ "detergent": [
+  2,
+  5
+ ],
+ "paint": [
+  3,
+  5
+ ],
+ "oil": [
+  4,
+  5
+ ],
+ "sardines": [
+  5,
+  5
+ ],
+ "cookies": [
+  6,
+  5
+ ],
+ "chips": [
+  7,
+  5
+ ],
+ "fragile": [
+  0,
+  6
+ ],
+ "white_plastic": [
+  1,
+  6
+ ],
+ "grey_plastic": [
+  2,
+  6
+ ],
+ "dark_plastic": [
+  3,
+  6
+ ],
+ "rubber": [
+  4,
+  6
+ ],
+ "red_plastic": [
+  5,
+  6
+ ],
+ "orange_plastic": [
+  6,
+  6
+ ],
+ "green_glass": [
+  7,
+  6
+ ],
+ "brown_glass": [
+  0,
+  7
+ ],
+ "clear_plastic": [
+  1,
+  7
+ ],
+ "blue_plastic": [
+  2,
+  7
+ ],
+ "beige_plastic": [
+  3,
+  7
+ ],
+ "gold": [
+  4,
+  7
+ ],
+ "tin": [
+  5,
+  7
+ ],
+ "grime": [
+  6,
+  7
+ ],
+ "wood_dark": [
+  7,
+  7
+ ],
+ "canvas": [
+  0,
+  8
+ ],
+ "strap": [
+  1,
+  8
+ ],
+ "grip": [
+  2,
+  8
+ ],
+ "helmet": [
+  3,
+  8
+ ],
+ "hazard": [
+  4,
+  8
+ ],
+ "panel": [
+  5,
+  8
+ ],
+ "vent": [
+  6,
+  8
+ ],
+ "checker": [
+  7,
+  8
+ ],
+ "shoe": [
+  0,
+  9
+ ],
+ "mud": [
+  1,
+  9
+ ],
+ "dashboard": [
+  2,
+  9
+ ],
+ "lamp": [
+  3,
+  9
+ ],
+ "display": [
+  4,
+  9
+ ],
+ "signs": [
+  5,
+  9
+ ],
+ "cutting_disc": [
+  6,
+  9
+ ],
+ "diamond": [
+  7,
+  9
+ ]
+}

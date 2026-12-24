@@ -1,0 +1,189 @@
+keys,de,en
+TITLE,SCHROTTGRÄBER,SCRAP DIGGER
+SUBTITLE,Ganz unten im Schrottberg liegt ein Auto aus Gold. Grab dich hin.,A car made of gold lies at the very bottom of the scrap heap. Dig your way down.
+QUIT,Beenden,Quit
+RESUME,Weiter,Resume
+PAUSED,Pause,Paused
+HELP,"WASD: laufen   Maus: umsehen   Linke Maustaste: graben   Rechte Maustaste oder Q: saugen
+Leertaste: springen   E: benutzen, ein- und aussteigen   F halten: mit der Seilwinde nach oben   Esc: Pause","WASD: move   Mouse: look   Left mouse button: dig   Right mouse button or Q: vacuum
+Space: jump   E: use, enter and leave   Hold F: winch back to the surface   Esc: pause"
+MONEY,%d €,%d €
+PACK,Funde %d / %d,Finds %d / %d
+DEPTH,Tiefe %d m,Depth %d m
+DETECTOR,Detektor,Detector
+TOO_HARD,Zu hart. Du brauchst besseres Werkzeug.,Too hard. You need a better tool.
+BEDROCK,Hier kannst du nicht graben.,You cannot dig here.
+PACK_FULL,Rucksack voll. Verkaufe deine Funde am Computer.,Backpack full. Sell your finds at the computer.
+FOUND,%s: %s (%d €),%s: %s (%d €)
+USE_SHOP,E: am Computer verkaufen und einkaufen,E: sell and buy at the computer
+USE_MACHINE,E: einsteigen,E: get in
+MACHINE_HELP,W/S: fahren   Maus: lenken   Linke Maustaste: bohren   E: aussteigen   F halten: nach oben,W/S: drive   Mouse: steer   Left mouse button: drill   E: get out   Hold F: to the surface
+WINCH,Seilwinde zieht dich hoch …,The winch pulls you up …
+CLOSE,Weitergraben,Keep digging
+OWNED,Gekauft,Owned
+WON,Du hast das Auto aus Gold gefunden!,You found the car made of gold!
+WON_TEXT,Spielzeit %s   Verdient %d €,Time %s   Earned %d €
+KEEP_GOING,Weiterspielen,Keep playing
+UP_CLAW,Schrottgreifer,Scrap claw
+UP_CLAW_D,Reißt mehr auf einmal heraus,Tears out more at once
+UP_GRINDER,Trennschleifer,Angle grinder
+UP_GRINDER_D,"Schneidet schnell, auch durch Rostblech","Cuts fast, even through rusty metal"
+UP_PACK,Rucksack,Backpack
+UP_PACK_D,+6 Funde und +600 kg Schrott,+6 finds and +600 kg of scrap
+UP_LAMP,Starke Lampe,Strong lamp
+UP_LAMP_D,Leuchtet weiter und heller,Shines further and brighter
+UP_DETECTOR,Detektor,Detector
+UP_DETECTOR_D,Spürt Seltenes von weiter weg auf,Senses rare finds from further away
+UP_MACHINE,Bohrfahrzeug,Drill vehicle
+UP_MACHINE_D,"Zum Selberfahren: bohrt durch Altmetall, +20 Funde, +4800 kg","Drive it yourself: drills through scrap metal, +20 finds, +4800 kg"
+UP_DRILL,Diamantbohrer,Diamond drill
+UP_DRILL_D,Bohrt durch Elektroschrott,Drills through electronic scrap
+BOTTLES,Pfandkiste,Crate of bottles
+TYRE,Alurad,Alloy wheel
+BATTERY,Autobatterie,Car battery
+ENGINE,Motorblock,Engine block
+COMPUTER,Alter Computer,Old computer
+COPPER,Kupferrolle,Copper coil
+RADIO,Kofferradio,Boombox
+JUKEBOX,Jukebox,Jukebox
+ARCADE,Spielautomat,Arcade machine
+SAFE,Tresor,Safe
+DUCK,Goldene Ente,Golden duck
+GNOME,Gartenzwerg,Garden gnome
+ROBOT,Blechroboter,Tin robot
+DISCO,Discokugel,Disco ball
+TROPHY,Meisterpokal,Champion cup
+GUITAR,E-Gitarre,Electric guitar
+UFO,Mini-UFO,Mini UFO
+GOLDCAR,Goldauto,Gold car
+RARITY_0,Gewöhnlich,Common
+RARITY_1,Brauchbar,Useful
+RARITY_2,Selten,Rare
+RARITY_3,Sehr selten,Very rare
+RARITY_4,Sammlerstück,Collectible
+SCRAP_0,Hausmüll,Household junk
+SCRAP_1,Rostblech,Rusty sheet metal
+SCRAP_2,Altmetall,Scrap metal
+SCRAP_3,Elektroschrott,Electronic scrap
+KILOS,%d kg %s,%d kg %s
+ALBUM,Sammlung: %d von %d,Collection: %d of %d
+SHOP_NAME,SCHROTT-KURT,SCRAP KURT
+SELL_TITLE,Verkaufen,Sell
+BUY_TITLE,Einkaufen,Buy
+PC_TEXT,Ankauf und Werkzeug,Scrap and tools
+PC_HINT,E drücken,Press E
+SELL_ALL,Alles verkaufen,Sell everything
+SELL_EMPTY,Du hast nichts dabei. Grab Schrott aus und bring ihn her!,You are not carrying anything. Dig up some scrap and bring it here!
+SUM,Zusammen %d €,Total %d €
+NEEDS,Braucht %s,Needs %s
+SAY_HELLO,"Willkommen! Bring mir Schrott, dann gibt es Geld.",Welcome! Bring me scrap and I pay you.
+SAY_SELL,Ware erkannt. Du kannst jetzt alles verkaufen.,Goods detected. You can sell everything now.
+SAY_SOLD,Verkauft! %d € sind auf deinem Konto.,Sold! %d € are in your account.
+SAY_BOUGHT,Danke für deinen Einkauf!,Thank you for your purchase!
+SAY_POOR,Dafür fehlen dir noch %d €.,You are still %d € short.
+SAY_LOCKED,Das kannst du noch nicht kaufen.,You cannot buy that yet.
+SAY_OWNED,Das hast du schon gekauft.,You already bought that.
+SCRAP,Schrott %d / %d kg,Scrap %d / %d kg
+SCRAP_FULL,Schrottsack voll. Verkaufe ihn am Computer.,Scrap bag full. Sell it at the computer.
+FOUND_NEW,Neu in deiner Sammlung: %s (%d €),New in your collection: %s (%d €)
+UP_MAGNET,Magnet,Magnet
+UP_MAGNET_D,"Schrott und Funde fliegen dir zu, jede Stufe von weiter weg","Scrap and finds fly to you, further with every level"
+UP_VACUUM,Müllsauger,Scrap vacuum
+UP_VACUUM_D,Rechte Maustaste oder Q: saugt alles vor dir ein,Right mouse button or Q: sucks in everything ahead
+LEVEL,Stufe %d: %d €,Level %d: %d €
+CONTINUE,Weiterspielen,Continue
+NEW_GAME,Neues Spiel,New game
+SAVED_GAMES,Spielstände,Saved games
+SLOT,Spielstand %d,Saved game %d
+SLOT_EMPTY,Leer. Hier ein neues Spiel beginnen,Empty. Start a new game here
+SAVE_LINE,%d €   %d m tief   %d.%d. um %d:%02d Uhr,%d €   %d m deep   %d.%d. at %d:%02d
+ERASE,Löschen,Delete
+ERASE_SURE,%s wirklich löschen? Das lässt sich nicht rückgängig machen.,Really delete %s? This cannot be undone.
+OVERWRITE,Alle Plätze sind belegt. Welcher Spielstand soll ersetzt werden?,All slots are in use. Which saved game should be replaced?
+OVERWRITE_SURE,%s wirklich durch ein neues Spiel ersetzen? Das lässt sich nicht rückgängig machen.,Really replace %s with a new game? This cannot be undone.
+YES,Ja,Yes
+NO,Nein,No
+BACK,Zurück,Back
+CANCEL,Abbrechen,Cancel
+LOADING,Der Schrottplatz wird aufgebaut …,Setting up the scrapyard …
+SAVED,Gespeichert,Saved
+IS_SAVED,Der Spielstand wird gespeichert,Your game will be saved
+TO_TITLE,Zum Hauptmenü,To the main menu
+NOT_PERSISTENT,"Dieser Browser vergisst Spielstände, sobald die Seite geschlossen wird.",This browser forgets saved games as soon as the page is closed.
+TOGETHER,Zu zweit spielen,Play together
+TOGETHER_TEXT,"Einer öffnet sein Spiel, der andere kommt dazu. Geld, Werkzeug und Fahrzeug gehören euch beiden.","One of you opens a game and the other one joins. Money, tools and the vehicle belong to both of you."
+TOGETHER_WEB,"Zu zweit spielen geht in der Version für Mac und Windows, nicht im Browser.","Playing together works in the version for Mac and Windows, not in the browser."
+HOST_CONTINUE,Spielstand für zwei öffnen,Open the saved game for two
+HOST_NEW,Neues Spiel zu zweit,New game for two
+JOIN,Bei einem Spiel mitmachen,Join a game
+INVITE,Mitspieler einladen,Invite a player
+PREPARING,"Einen Moment, die Einladung wird vorbereitet …","One moment, the invitation is being prepared …"
+INVITE_TEXT,Schick deinem Mitspieler diesen Code. Im selben Netz findet er dein Spiel auch ohne Code.,Send this code to the other player. In the same network they find your game even without it.
+INVITE_NEAR,"Dein Spiel ist offen. Wer im selben Netz ist, findet es unter „Bei einem Spiel mitmachen“.","Your game is open. Anyone in the same network finds it under ""Join a game""."
+ANSWER_HINT,"Dein Mitspieler bekommt einen Antwort-Code. Trag ihn hier ein, dann seid ihr verbunden.",The other player gets a reply code. Enter it here and you are connected.
+ANSWER_CODE,Antwort-Code,Reply code
+INVITE_CODE,Einladungs-Code,Invitation code
+LETTING_IN,Der Weg ist offen. Gleich seid ihr verbunden …,The way is open. You will be connected in a moment …
+BAD_CODE,Dieser Code stimmt nicht. Kopiere ihn bitte noch einmal ganz.,This code is not right. Please copy all of it again.
+NEAR_GAMES,Offene Spiele in deinem Netz:,Open games in your network:
+NO_NEAR_GAMES,Ich suche …,Searching …
+JOIN_HINT,Dein Mitspieler ist woanders? Dann gib seinen Einladungs-Code ein:,Is the other player somewhere else? Then enter their invitation code:
+GAME_OF,Spiel von %s,Game of %s
+CONNECT,Verbinden,Connect
+CONNECTING,Verbinde …,Connecting …
+RETURN_CODE,"Schick deinem Mitspieler diesen Antwort-Code. Sobald er ihn eingetragen hat, geht es los.","Send this reply code to the other player. As soon as they have entered it, you can start."
+LOADING_WORLD,Verbunden! Der Schrottplatz wird übertragen: %d %%,Connected! Copying the scrapyard: %d %%
+COPY,Kopieren,Copy
+COPIED,Kopiert,Copied
+NO_ANSWER,Das Spiel antwortet nicht. Ist es noch offen?,The game does not answer. Is it still open?
+NO_PORT,"Das Spiel konnte nicht geöffnet werden, weil das Netzwerk nicht verfügbar ist.",The game could not be opened because the network is not available.
+HOST_LEFT,"Die Verbindung ist beendet. Was du dabei hattest, ist im Spiel deines Mitspielers gespeichert.",The connection is over. What you carried is saved in the game of the other player.
+OTHER_VERSION,Ihr habt verschiedene Versionen des Spiels. Bitte bringt beide auf den neuesten Stand.,You have different versions of the game. Please update both.
+WRONG_CODE,Dieser Code gehört zu einem anderen Spiel. Bitte lass dir einen neuen schicken.,This code belongs to another game. Please ask for a new one.
+GAME_FULL,In diesem Spiel sind schon zwei Leute.,There are already two people in this game.
+BROKEN_WORLD,Der Schrottplatz ist nicht richtig angekommen. Bitte versuch es noch einmal.,The scrapyard did not arrive correctly. Please try again.
+PARTNER_CAME,%s ist da!,%s is here!
+PARTNER_LEFT,%s ist gegangen.,%s has left.
+PARTNER_FOUND,%s hat gefunden: %s (%d €),%s found: %s (%d €)
+PARTNER_SOLD,%s hat für %d € verkauft,%s sold goods for %d €
+PARTNER_BOUGHT,%s hat gekauft: %s,%s bought: %s
+WORKER,Meine Figur,My worker
+YOUR_NAME,Dein Name,Your name
+NO_NAME,Kumpel,Buddy
+RANDOM,Zufall,Random
+DONE,Fertig,Done
+TAB_BODY,Körper,Body
+TAB_FACE,Gesicht,Face
+TAB_HEAD,Haare und Hut,Hair and hat
+TAB_CLOTHES,Kleidung,Clothes
+LOOK_BODY,Figur,Figure
+LOOK_BUILD,Statur,Build
+LOOK_SIZE,Größe,Height
+LOOK_AGE,Alter,Age
+LOOK_SKIN,Haut,Skin
+LOOK_FACE,Gesicht,Face
+LOOK_EYES,Augen,Eyes
+LOOK_BROWS,Augenbrauen,Eyebrows
+LOOK_BEARD,Bart,Beard
+LOOK_HAIR,Frisur,Hairstyle
+LOOK_HAIR_COLOR,Haarfarbe,Hair colour
+LOOK_HAT,Kopfbedeckung,Headgear
+LOOK_HAT_COLOR,Farbe,Colour
+LOOK_TOP,Oberteil,Top
+LOOK_TOP_COLOR,Farbe,Colour
+LOOK_TROUSERS,Hose,Trousers
+LOOK_TROUSERS_COLOR,Farbe,Colour
+LOOK_VEST,Warnweste,Safety vest
+LOOK_GLOVES,Handschuhe,Gloves
+LOOK_SHOES,Schuhe,Shoes
+OPTIONS_BODY,Mann;Frau,Man;Woman
+OPTIONS_BUILD,Schmal;Normal;Kräftig;Rundlich,Slim;Average;Strong;Round
+OPTIONS_SIZE,Klein;Eher klein;Mittel;Eher groß;Groß,Short;Rather short;Medium;Rather tall;Tall
+OPTIONS_AGE,Jung;Mittel;Alt,Young;Middle-aged;Old
+OPTIONS_BEARD,Kein Bart;Stoppeln;Schnurrbart;Kinnbart;Vollbart,No beard;Stubble;Moustache;Goatee;Full beard
+OPTIONS_HAIR,Glatze;Kurz;Strubbelig;Lange Strähne;Kurze Locken;Afro;Kinnlang;Bob;Lang;Pferdeschwanz;Zopf,Bald;Short;Messy;Long fringe;Short curls;Afro;Chin length;Bob;Long;Ponytail;Braid
+OPTIONS_HAT,Nichts;Helm;Kappe;Strickmütze;Filzhut,Nothing;Helmet;Cap;Woolly hat;Felt hat
+OPTIONS_TOP,T-Shirt;Pullover;Karohemd;Jacke,T-shirt;Sweater;Checked shirt;Jacket
+OPTIONS_TROUSERS,Jeans;Arbeitshose;Latzhose,Jeans;Work trousers;Dungarees
+OPTIONS_SHOES,Arbeitsschuhe;Lederschuhe;Turnschuhe,Work shoes;Leather shoes;Sneakers
+FICKLE,"Dein Internet-Anschluss wechselt ständig den Weg nach draußen. Über das Internet klappt die Verbindung deshalb vielleicht nicht, im selben Netz aber schon.","Your internet connection keeps changing its way out. Connecting over the internet may not work, but it does in the same network."
