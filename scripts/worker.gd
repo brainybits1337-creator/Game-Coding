@@ -46,7 +46,8 @@ func dress(new_look: Dictionary) -> void:
 		bare.append(["skin_arms", white])
 	if only_arms:
 		bare = bare.slice(2)
-	_wear("skin", bare, [look.skin, look.beard, look.hair_color], func() -> Material: return Tailor.skin_material(look))
+	_wear("skin", bare, [look.skin, look.beard, look.hair_color], func() -> Material: return Tailor.skin_material(look),
+		{} if only_arms else {"hat": hat})
 
 	var over := []
 	if trousers == "dungarees":
@@ -83,6 +84,7 @@ func dress(new_look: Dictionary) -> void:
 	_wear("beard", [["beard_" + beard, tone]] if look.beard > 1 else [], [], Tailor.beard_material)
 
 	motion.helmet = Tailor.rim(_points, "helmet") if hat == "helmet" else null
+	motion.helmet_color = Looks.COLORS[look.hat_color]
 	var size: float = Looks.SIZES[look.size]
 	_skeleton.scale = Vector3.ONE * size
 	_skeleton.position.y = -_parts.clothes.mesh.get_aabb().position.y * size

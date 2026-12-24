@@ -147,3 +147,42 @@ PARTNER_LEFT,%s ist gegangen.,%s has left.
 PARTNER_FOUND,%s hat gefunden: %s (%d €),%s found: %s (%d €)
 PARTNER_SOLD,%s hat für %d € verkauft,%s sold goods for %d €
 PARTNER_BOUGHT,%s hat gekauft: %s,%s bought: %s
+WORKER,Meine Figur,My worker
+YOUR_NAME,Dein Name,Your name
+NO_NAME,Kumpel,Buddy
+RANDOM,Zufall,Random
+DONE,Fertig,Done
+TAB_BODY,Körper,Body
+TAB_FACE,Gesicht,Face
+TAB_HEAD,Haare und Hut,Hair and hat
+TAB_CLOTHES,Kleidung,Clothes
+LOOK_BODY,Figur,Figure
+LOOK_BUILD,Statur,Build
+LOOK_SIZE,Größe,Height
+LOOK_AGE,Alter,Age
+LOOK_SKIN,Haut,Skin
+LOOK_FACE,Gesicht,Face
+LOOK_EYES,Augen,Eyes
+LOOK_BROWS,Augenbrauen,Eyebrows
+LOOK_BEARD,Bart,Beard
+LOOK_HAIR,Frisur,Hairstyle
+LOOK_HAIR_COLOR,Haarfarbe,Hair colour
+LOOK_HAT,Kopfbedeckung,Headgear
+LOOK_HAT_COLOR,Farbe,Colour
+LOOK_TOP,Oberteil,Top
+LOOK_TOP_COLOR,Farbe,Colour
+LOOK_TROUSERS,Hose,Trousers
+LOOK_TROUSERS_COLOR,Farbe,Colour
+LOOK_VEST,Warnweste,Safety vest
+LOOK_GLOVES,Handschuhe,Gloves
+LOOK_SHOES,Schuhe,Shoes
+OPTIONS_BODY,Mann;Frau,Man;Woman
+OPTIONS_BUILD,Schmal;Normal;Kräftig;Rundlich,Slim;Average;Strong;Round
+OPTIONS_SIZE,Klein;Eher klein;Mittel;Eher groß;Groß,Short;Rather short;Medium;Rather tall;Tall
+OPTIONS_AGE,Jung;Mittel;Alt,Young;Middle-aged;Old
+OPTIONS_BEARD,Kein Bart;Stoppeln;Schnurrbart;Kinnbart;Vollbart,No beard;Stubble;Moustache;Goatee;Full beard
+OPTIONS_HAIR,Glatze;Kurz;Strubbelig;Lange Strähne;Kurze Locken;Afro;Kinnlang;Bob;Lang;Pferdeschwanz;Zopf,Bald;Short;Messy;Long fringe;Short curls;Afro;Chin length;Bob;Long;Ponytail;Braid
+OPTIONS_HAT,Nichts;Helm;Kappe;Strickmütze;Filzhut,Nothing;Helmet;Cap;Woolly hat;Felt hat
+OPTIONS_TOP,T-Shirt;Pullover;Karohemd;Jacke,T-shirt;Sweater;Checked shirt;Jacket
+OPTIONS_TROUSERS,Jeans;Arbeitshose;Latzhose,Jeans;Work trousers;Dungarees
+OPTIONS_SHOES,Arbeitsschuhe;Lederschuhe;Turnschuhe,Work shoes;Leather shoes;Sneakers

@@ -44,7 +44,7 @@ def face(sex, race="caucasian", **sliders):
     """Another face. Below the neck nothing changes."""
     change = difference(sex, race=race)
     # Without a little smile everybody looks angry.
-    for unit, value in (("mouth-corner-puller", 0.4), ("mouth-elevation", 0.12), ("eyebrows-left-up", 0.35), ("eyebrows-right-up", 0.35),
+    for unit, value in (("mouth-corner-puller", 0.6), ("mouth-elevation", 0.12), ("eyebrows-left-up", 0.35), ("eyebrows-right-up", 0.35),
                         ("eyebrows-left-inner-up", 0.3), ("eyebrows-right-inner-up", 0.3)):
         change = change + library.target(f"expression/units/{race}/{unit}") * value
     for name, value in sliders.items():
@@ -636,9 +636,17 @@ def skin_sheet(paint):
     return sheet.pixels, parts
 
 
+# Dark skin gets the same tone at every age. Otherwise some of the pictures are far too red.
+DARK_SKIN = np.array([0.35, 0.21, 0.145])
+
+
 def make_skin(title, number):
     source = Image.open(SOURCE / "skins/textures" / f"{SKINS[title][number]}.png").convert("RGB")
-    pixels, _ = skin_sheet(lambda size, part: np.asarray(source.resize(size, Image.LANCZOS), np.float32) / 255)
+    pixels, parts = skin_sheet(lambda size, part: np.asarray(source.resize(size, Image.LANCZOS), np.float32) / 255)
+    if number >= 3:
+        head = parts["head"]
+        spots = (head.uv[np.unique(head.uv_faces)] * [pixels.shape[1] - 1, pixels.shape[0] - 1]).round().astype(int)
+        pixels = np.clip(pixels * DARK_SKIN / np.median(pixels[spots[:, 1], spots[:, 0]], 0), 0, 1)
     save(pixels, f"skin_{title}_{number}")
 
 
@@ -717,8 +725,16 @@ save(clothes.pixels[..., 4:], "clothes_normal", 90)
 
 # ---------------------------------------------------------------- eyes, hair and everything else that is drawn on lines
 
-EYES = ["brown", "brownlight", "green", "bluegreen", "blue", "grey"]
-eyes = [load(SOURCE / f"eyes/materials/{name}_eye.png", (256, 256)) for name in EYES]
+EYES = {"brown": (0.33, 0.19, 0.11), "brownlight": (0.5, 0.35, 0.18), "green": (0.38, 0.45, 0.26),
+        "bluegreen": (0.33, 0.5, 0.48), "blue": (0.31, 0.47, 0.66), "grey": (0.55, 0.6, 0.62)}
+eyes = []
+for name, colour in EYES.items():
+    eye = load(SOURCE / f"eyes/materials/{name}_eye.png", (256, 256))
+    # The originals shine like glass. Real eyes are paler.
+    iris = np.max([1 - ramp(27, 31, np.hypot(*(np.mgrid[:256, :256] - np.array(middle)[:, None, None]))) for middle in ((76, 180), (181, 74))], 0)[..., None]
+    light = eye.mean(-1, keepdims=True)
+    light = light / light[iris[..., 0] > 0.5].mean()
+    eyes.append(eye * (1 - iris) + np.clip(light * np.array(colour), 0, 1) * iris)
 save(np.concatenate(eyes, 1), "eyes", 92)
 pieces["eyes"] = {"piece": Piece.of(Garment(SOURCE / "eyes", "low-poly")), "covers": ()}
 

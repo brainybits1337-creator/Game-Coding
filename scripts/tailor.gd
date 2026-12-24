@@ -42,8 +42,8 @@ static func joints(points: PackedVector3Array) -> Array[Vector3]:
 
 
 ## Joins pieces into one mesh. An entry holds the name of the piece, its tint and the clothes that are worn over it.
-## `how` may hold: "hat", which presses hair to the head where it would stick out of this hat, "place", the part of the
-## texture that is used, and "arms", if only the arms are needed.
+## `how` may hold: "hat", which makes the head and its hair small enough for this hat, "place", the part of the texture
+## that is used, and "arms", if only the arms are needed.
 static func sew(points: PackedVector3Array, pieces: Array, material: Material, how := {}) -> ArrayMesh:
 	var vertices := PackedVector3Array()
 	var uvs := PackedVector2Array()
@@ -147,6 +147,17 @@ static func _hair(shader: Shader, strands: Texture2D) -> ShaderMaterial:
 	var material := ShaderMaterial.new()
 	material.shader = shader
 	material.set_shader_parameter("strands", strands)
+	return material
+
+
+static func helmet_material(tint: Color) -> Material:
+	var material := ShaderMaterial.new()
+	material.shader = preload("res://shaders/helmet.gdshader")
+	material.set_shader_parameter("colours", preload("res://textures/objects.webp"))
+	material.set_shader_parameter("bumps", preload("res://textures/objects_normal.webp"))
+	material.set_shader_parameter("surface", preload("res://textures/objects_surface.webp"))
+	# Plastic is brighter than cloth.
+	material.set_shader_parameter("tint", Color.from_hsv(tint.h, minf(tint.s * 1.35, 1.0), minf(tint.v * 1.25, 1.0)))
 	return material
 
 

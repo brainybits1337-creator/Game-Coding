@@ -26,6 +26,8 @@ var driving := false
 var typing := false
 var digging := false
 var sucking := false
+## Standing in the title with the tool on the shoulder and a hand on the hip.
+var proud := false
 ## "crowbar", "claw", "grinder", or "" for empty hands.
 var tool := "":
 	set(value):
@@ -37,6 +39,12 @@ var stroke := 0.36
 var gaze: Variant = null
 ## Where the helmet sits on the head, or null.
 var helmet: Variant = null
+var helmet_color := Color.WHITE:
+	set(value):
+		if value != helmet_color:
+			helmet_color = value
+			_model("helmet").material_override = Tailor.helmet_material(value)
+			_model("helmet").hide()
 
 var _worker: Worker
 var _skeleton: Skeleton3D
@@ -94,6 +102,11 @@ func learn(skeleton: Skeleton3D, places: Array[Vector3]) -> void:
 		var thumb := (_between("pinky_01_" + side, "index_01_" + side)).slide(along).normalized()
 		var palm := along.cross(thumb) * (1.0 if side == "l" else -1.0)
 		_hands[side] = {"along": along, "palm": palm, "thumb": thumb, "size": _length("hand_" + side, "middle_01_" + side)}
+
+
+## From the soles to the eyes of a worker who stands straight.
+func eye_height() -> float:
+	return _skeleton.position.y + _rest[_number.eye_l].y * _skeleton.scale.y
 
 
 func update(delta: float) -> void:
@@ -251,6 +264,10 @@ func _place_arms() -> void:
 			place = place.lerp(shoulder + Vector3(-out * 0.06, -0.3 + 0.008 * sin(_time * 11.0 + out), -0.36), _desk)
 			along = along.lerp(Vector3(-out * 0.2, -0.05, -1.0), _desk).normalized()
 			palm = palm.lerp(Vector3.DOWN, _desk)
+		if proud and side == "l":
+			place = shoulder + chest * Vector3(-0.02, -0.41, -0.02)
+			along = chest * Vector3(0.62, -0.45, -0.62).normalized()
+			palm = chest * Vector3(0.55, -0.1, 0.65)
 		if driving:
 			var shake := Vector3(sin(_time * 61.0), sin(_time * 53.0), sin(_time * 47.0)) * (0.004 if digging else 0.0)
 			place = _from_worker(Vector3(out * LEVER.x, LEVER.y, LEVER.z)) + shake
@@ -269,7 +286,7 @@ func _place_tools() -> void:
 		var grips: Array = GRIPS[tool]
 		_tools[tool].transform = _to_worker(place)
 		_grip("r", place * grips[0], place.basis * grips[1], _hold)
-		if _suck < 0.5:
+		if _suck < 0.5 and not proud:
 			_grip("l", place * grips[2], place.basis * grips[3], _hold * (1.0 - _suck * 2.0))
 	if _suck > 0.0:
 		var shake := Vector3(sin(_time * 61.0), sin(_time * 53.0), sin(_time * 47.0)) * 0.003
@@ -295,6 +312,10 @@ func _place_tools() -> void:
 
 ## How the tool is held, seen from between the shoulders.
 func _tool_place() -> Transform3D:
+	if proud:
+		# The right hand is in front of the chest, the bar lies on the shoulder behind it.
+		var bar := Basis.from_euler(Vector3(2.35, 0.12, 0.0))
+		return Transform3D(bar, Vector3(0.2, -0.17, -0.24) - bar * (GRIPS[tool][0] as Vector3))
 	var carry: Array
 	var back: Array
 	var hit: Array

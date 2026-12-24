@@ -38,6 +38,8 @@ func _ready() -> void:
 	_check_economy()
 	_check_scrap()
 	_check_quality()
+	if _part == 0 or _part == 2:
+		await _first_steps()
 	game.start()
 	game.player.pilot = func() -> Dictionary: return _walk
 	if _part <= 1:
@@ -69,6 +71,50 @@ func _check_texts() -> void:
 		_expect(tr("SCRAP_%d" % i) != "SCRAP_%d" % i, "text for scrap %d" % i)
 	for key: String in ["SAY_HELLO", "SAY_SELL", "SAY_SOLD", "SAY_BOUGHT", "SAY_POOR", "SAY_LOCKED", "SAY_OWNED", "LEVEL", "NEEDS", "ALBUM", "SUM", "BUY_TITLE", "PC_TEXT", "PC_HINT", "CONTINUE", "TOGETHER", "SAVE_LINE", "PARTNER_CAME"]:
 		_expect(tr(key) != key, "text for " + key)
+	var room := DressingRoom.new(null)
+	var shown := []
+	for tab: String in DressingRoom.TABS:
+		shown.append_array(DressingRoom.TABS[tab])
+	for key: String in Looks.CHOICES:
+		_expect(key in shown and tr("LOOK_" + key.to_upper()) != "LOOK_" + key.to_upper(), "row for " + key)
+		_expect(room.options(key).size() == Looks.CHOICES[key], "all options of " + key)
+	room.free()
+
+
+## Whoever plays for the first time creates a worker before the first game begins.
+func _first_steps() -> void:
+	_press("NEW_GAME")
+	var rooms := game.menu.find_children("*", "DressingRoom", true, false)
+	_expect(rooms.size() == 1 and Profile.is_new(), "a new player gets dressed first")
+	if rooms.is_empty():
+		return
+	_press("RANDOM")
+	_press("TAB_CLOTHES")
+	var room: DressingRoom = rooms[0]
+	room.get_child(0).text = "  Lisa aus dem Schrottberg  "
+	_press("DONE")
+	await _frames(5)
+	_expect(game.state == Game.State.PLAYING and game.slot == 1, "the first game begins")
+	_expect(Profile.name == "Lisa aus dem S" and game.player._arms.look == Profile.look, "the worker is kept (%s)" % Profile.name)
+	game.to_title()
+	_expect(SaveGame.latest() == 1, "the first game is saved")
+	_press("CONTINUE")
+	await _frames(5)
+	_expect(game.state == Game.State.PLAYING and game.slot == 1, "the first game goes on")
+	game.to_title()
+
+
+func _press(key: String) -> void:
+	for button: Button in game.menu.find_children("*", "Button", true, false):
+		if button.text == tr(key) and not button.is_queued_for_deletion():
+			button.pressed.emit()
+			return
+		# Choices with two lines keep their text in labels.
+		for line: Label in button.find_children("*", "Label", true, false):
+			if line.text == tr(key) and not button.is_queued_for_deletion():
+				button.pressed.emit()
+				return
+	_expect(false, "button " + key)
 
 
 ## A full bag should hold about as much value in every layer as intended.
@@ -210,6 +256,9 @@ func _drop_scrap(distance: float) -> void:
 	for i in 4:
 		var at := game.player.position + Vector3(-1.2 + i * 0.8, 0.0, distance)
 		game.loose.spill(at, at + Vector3.UP, [_thing(at, 0, 1.0)] as Array[Junk.Item])
+	# They should fall down right here and not roll out of reach.
+	for piece in game.loose.pieces:
+		piece.velocity = Vector3.ZERO
 
 
 func _check_quality() -> void:

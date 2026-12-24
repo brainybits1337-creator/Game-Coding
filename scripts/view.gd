@@ -18,6 +18,9 @@ var lamp := SpotLight3D.new()
 
 var _place := Transform3D.IDENTITY
 var _place_fov := FOV
+## Glides after the place, if somebody shows another one.
+var _shown := Transform3D.IDENTITY
+var _shown_fov := FOV
 var _visiting := false
 ## 0 at the eyes, 1 at the visited place.
 var _way := 0.0
@@ -65,6 +68,9 @@ func aim(new_yaw: float, new_pitch: float) -> void:
 func visit(place: Transform3D, fov: float, at_once := false) -> void:
 	_place = place
 	_place_fov = fov
+	if at_once or _way == 0.0:
+		_shown = place
+		_shown_fov = fov
 	_visiting = true
 	if at_once:
 		_way = 1.0
@@ -91,5 +97,8 @@ func _travel(delta: float) -> void:
 	_way = move_toward(_way, 1.0 if _visiting else 0.0, delta / VISIT_TIME)
 	var share := smoothstep(0.0, 1.0, _way)
 	var eyes := global_transform * Transform3D(Basis.from_euler(Vector3(pitch, yaw, 0.0)), Vector3.ZERO)
-	camera.global_transform = eyes.interpolate_with(_place, share)
-	camera.fov = lerpf(FOV, _place_fov, share)
+	var glide := 1.0 - exp(-7.0 * delta)
+	_shown = _shown.interpolate_with(_place, glide)
+	_shown_fov = lerpf(_shown_fov, _place_fov, glide)
+	camera.global_transform = eyes.interpolate_with(_shown, share)
+	camera.fov = lerpf(FOV, _shown_fov, share)

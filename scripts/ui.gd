@@ -59,6 +59,121 @@ class Choice:
 		_detail.modulate = Color(BLACK, 0.85) if lit else SOFT
 
 
+## A small button that opens a part of a page and stays lit while this part is open.
+class Tab:
+	extends Button
+
+	func _init(title: String, group: ButtonGroup) -> void:
+		text = title
+		toggle_mode = true
+		button_group = group
+		size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		custom_minimum_size.y = 40.0
+		add_theme_font_size_override("font_size", 17)
+		var plain := Ui._box(Color(BLACK, 0.8), 0)
+		var lit := Ui._box(YELLOW, 0)
+		var framed := Ui._box(Color(0, 0, 0, 0), 0)
+		framed.draw_center = false
+		framed.set_border_width_all(2)
+		for box: StyleBoxFlat in [plain, lit, framed]:
+			box.content_margin_left = 6.0
+			box.content_margin_right = 6.0
+		framed.border_color = Color.WHITE
+		for state: String in ["normal", "hover"]:
+			add_theme_stylebox_override(state, plain)
+		for state: String in ["pressed", "hover_pressed"]:
+			add_theme_stylebox_override(state, lit)
+		add_theme_stylebox_override("focus", framed)
+		for state: String in ["font_hover_color", "font_focus_color"]:
+			add_theme_color_override(state, Color.WHITE)
+		for state: String in ["font_pressed_color", "font_hover_pressed_color"]:
+			add_theme_color_override(state, BLACK)
+
+
+## A row with something to choose: names, or colours, or null for "nothing". The keys for left and right change it, too.
+class Picker:
+	extends Control
+
+	signal changed(value: int)
+
+	const HEIGHT := 40.0
+	## Where the choice begins.
+	const SPLIT := 158.0
+
+	var value := 0
+
+	var _title := ""
+	var _options := []
+	var _colours := false
+
+	func _init(title: String, options: Array, start: int) -> void:
+		_title = title
+		_options = options
+		_colours = options.any(func(option: Variant) -> bool: return option is Color)
+		value = start
+		custom_minimum_size.y = HEIGHT
+		focus_mode = Control.FOCUS_ALL
+		mouse_entered.connect(grab_focus)
+		focus_entered.connect(queue_redraw)
+		focus_exited.connect(queue_redraw)
+
+	func _gui_input(event: InputEvent) -> void:
+		var step := 0
+		if event.is_action_pressed("ui_left", true):
+			step = -1
+		elif event.is_action_pressed("ui_right", true):
+			step = 1
+		elif event is InputEventMouseButton and event.is_pressed() and event.button_index == MOUSE_BUTTON_LEFT:
+			var x: float = event.position.x - SPLIT
+			if _colours:
+				var clicked := int(x / _cell())
+				if x >= 0.0 and clicked < _options.size():
+					step = clicked - value
+			elif x > 0.0:
+				step = -1 if x < (size.x - SPLIT) / 2.0 else 1
+		else:
+			return
+		accept_event()
+		if step != 0:
+			value = posmod(value + step, _options.size())
+			queue_redraw()
+			changed.emit(value)
+
+	func _draw() -> void:
+		var lit := has_focus()
+		draw_rect(Rect2(Vector2.ZERO, size), Color(BLACK, 0.8))
+		if lit:
+			draw_rect(Rect2(0.0, 0.0, 5.0, size.y), YELLOW)
+		var font := get_theme_default_font()
+		var line := size.y / 2.0 + 6.0
+		draw_string(font, Vector2(16.0, line), _title, HORIZONTAL_ALIGNMENT_LEFT, SPLIT - 18.0, 17, Color.WHITE if lit else SOFT)
+		if _colours:
+			for i in _options.size():
+				_draw_colour(i)
+			return
+		var middle := SPLIT + (size.x - SPLIT) / 2.0
+		draw_string(FONT, Vector2(SPLIT, line + 1.0), _options[value], HORIZONTAL_ALIGNMENT_CENTER, size.x - SPLIT, 19, Color.WHITE)
+		for side: float in [-1.0, 1.0]:
+			var tip := Vector2(middle + side * ((size.x - SPLIT) / 2.0 - 14.0), size.y / 2.0)
+			draw_colored_polygon(PackedVector2Array([tip, tip + Vector2(-side * 10.0, -8.0), tip + Vector2(-side * 10.0, 8.0)]), YELLOW if lit else SOFT)
+
+	func _draw_colour(number: int) -> void:
+		var cell := _cell()
+		var edge := minf(cell - 5.0, 24.0)
+		var box := Rect2(SPLIT + number * cell + (cell - edge) / 2.0, (size.y - edge) / 2.0, edge, edge)
+		if number == value:
+			draw_rect(box.grow(4.0), YELLOW)
+			draw_rect(box.grow(1.5), BLACK)
+		if _options[number] == null:
+			draw_rect(box, SOFT, false, 2.0)
+			draw_line(box.position + Vector2(4, edge - 4), box.position + Vector2(edge - 4, 4), SOFT, 2.0)
+		else:
+			draw_rect(box, _options[number])
+
+	func _cell() -> float:
+		return minf((size.x - SPLIT - 6.0) / _options.size(), 40.0)
+
+
 ## Style of all buttons and input fields.
 static func create_theme() -> Theme:
 	var theme := Theme.new()
@@ -82,6 +197,8 @@ static func create_theme() -> Theme:
 	active.border_color = YELLOW
 	theme.set_stylebox("normal", "LineEdit", field)
 	theme.set_stylebox("focus", "LineEdit", active)
+	theme.set_stylebox("read_only", "LineEdit", field)
+	theme.set_color("font_uneditable_color", "LineEdit", Color.WHITE)
 	theme.set_color("font_placeholder_color", "LineEdit", Color(SOFT, 0.5))
 	return theme
 

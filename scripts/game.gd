@@ -165,14 +165,18 @@ func to_title() -> void:
 	hud.hide_status()
 	_surroundings.set_depth(0.0)
 	view.lamp.light_energy = 0.0
+	if machine:
+		# It could be parked where the own worker stands in the title.
+		machine.hide()
 	menu.show_title()
 
 
 func resume() -> void:
+	# From the title the eyes are there at once. The computer lets go of them slowly.
+	view.leave(state == State.TITLE)
 	state = State.PLAYING
 	menu.close()
 	hud.show_status()
-	view.leave()
 	view.enabled = true
 	player.active = not driving
 	if machine:

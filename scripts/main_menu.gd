@@ -3,9 +3,11 @@ extends CanvasLayer
 ## Everything before, between and after digging: title, saved games, playing together, the own worker and the pause.
 ## Only one page is open at a time.
 
-const WIDTH := 470.0
+const WIDTH := 500.0
+const TITLE_SIZE := 66
 
 var _game: Game
+var _stage: Stage
 var _root := Control.new()
 ## Darkens the picture behind the text.
 var _shade := TextureRect.new()
@@ -18,22 +20,28 @@ var _update := Callable()
 
 func _init(game: Game) -> void:
 	_game = game
+	_stage = Stage.new(game.view)
 
 
 func _ready() -> void:
 	layer = 2
+	_game.add_child(_stage)
 	_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.theme = Ui.create_theme()
+	_root.gui_input.connect(_turn_worker)
 	add_child(_root)
 	var fade := GradientTexture2D.new()
 	fade.gradient = Gradient.new()
 	fade.gradient.colors = PackedColorArray([Color(0.03, 0.025, 0.02, 0.9), Color(0.03, 0.025, 0.02, 0.62), Color(0.03, 0.025, 0.02, 0.0)])
-	fade.gradient.offsets = PackedFloat32Array([0.0, 0.32, 0.62])
+	fade.gradient.offsets = PackedFloat32Array([0.0, 0.32, 0.72])
+	fade.gradient.interpolation_mode = Gradient.GRADIENT_INTERPOLATE_CUBIC
 	_shade.texture = fade
 	_shade.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	_shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_shade.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_root.add_child(_shade)
 	var frame := MarginContainer.new()
+	frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	frame.set_anchors_and_offsets_preset(Control.PRESET_LEFT_WIDE)
 	frame.add_theme_constant_override("margin_left", 56)
 	frame.add_theme_constant_override("margin_top", 40)
@@ -58,26 +66,54 @@ func _unhandled_input(event: InputEvent) -> void:
 func close() -> void:
 	_update = Callable()
 	_back = Callable()
+	_stage.close()
 	hide()
+
+
+func _turn_worker(event: InputEvent) -> void:
+	if event is InputEventMouseMotion and event.button_mask & MOUSE_BUTTON_MASK_LEFT:
+		_stage.turn(event.relative.x * 0.012)
 
 
 # ---------------------------------------------------------------- title and saved games
 
 func show_title() -> void:
-	_open("TITLE", 76)
+	_stage.open(true)
+	_open("TITLE", TITLE_SIZE)
 	_text(tr("SUBTITLE"), 20, Ui.SOFT)
 	_gap(10)
 	var latest := SaveGame.latest()
 	if latest:
 		_action(tr("CONTINUE"), _continue.bind(latest), _describe(SaveGame.summary(latest)))
-	_action(tr("NEW_GAME"), _start_new)
+	_action(tr("NEW_GAME"), _first_dress.bind(_start_new))
 	if latest:
 		_action(tr("SAVED_GAMES"), show_saves)
-	_action(tr("TOGETHER"), show_together)
+	_action(tr("TOGETHER"), _first_dress.bind(show_together))
+	_action(tr("WORKER"), show_worker.bind(show_title))
 	if not OS.has_feature("web"):
 		_action(tr("QUIT"), _game.quit)
 	if not OS.is_userfs_persistent():
 		_text(tr("NOT_PERSISTENT"), 15, Ui.SOFT)
+	_focus()
+
+
+## Nobody starts without a name and a face.
+func _first_dress(next: Callable) -> void:
+	if Profile.is_new():
+		show_worker(next)
+	else:
+		next.call()
+
+
+func show_worker(next: Callable) -> void:
+	_stage.open(false)
+	var room := DressingRoom.new(_stage)
+	_open("WORKER", 40, room.finish)
+	_column.add_child(room)
+	room.done.connect(func() -> void:
+		_game.player.dress(Profile.look)
+		_stage.open(true)
+		next.call())
 	_focus()
 
 
@@ -354,7 +390,7 @@ func _open(title: String, size: int, back := Callable()) -> void:
 
 ## Shows a word of patience first, because building the yard takes a moment.
 func _wait_for(action: Callable) -> void:
-	_open("TITLE", 76)
+	_open("TITLE", TITLE_SIZE)
 	_text(tr("LOADING"), 24)
 	await get_tree().process_frame
 	await get_tree().process_frame
