@@ -1,12 +1,14 @@
 extends Node
 ## Plays the game from the first pull of the crowbar to the final treasure without input devices.
-## godot --headless --fixed-fps 60 res://tests/playtest.tscn [-- --shots=folder]
+## godot --headless --fixed-fps 60 res://tests/playtest.tscn [-- --shots=folder] [--part=1]
+## Without a part everything is played in one go. The parts 1 to 3 can run at the same time.
 
 const GameScene := preload("res://scenes/game.tscn")
 
 var game: Game
 var _failures := 0
 var _folder := ""
+var _part := 0
 var _slowest := 0
 var _walk := {"move": Vector2.ZERO, "jump": false, "dig": false}
 var _drive := {"drive": 0.0, "drill": false}
@@ -16,11 +18,18 @@ func _ready() -> void:
 	for argument in OS.get_cmdline_user_args():
 		if argument.begins_with("--shots="):
 			_folder = argument.trim_prefix("--shots=")
+		elif argument.begins_with("--part="):
+			_part = int(argument)
 	# Drawing only the captured frames keeps software rendering fast enough.
 	RenderingServer.render_loop_enabled = false
 	seed(3)
-	Album.path = "user://album_test.cfg"
+	Album.path = "user://album_test_%d.cfg" % _part
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(Album.path))
+	Profile.path = "user://profile_test_%d.cfg" % _part
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Profile.path))
+	SaveGame.folder = "user://saves_test_%d" % _part
+	for slot in range(1, SaveGame.SLOTS + 1):
+		SaveGame.erase(slot)
 	game = GameScene.instantiate()
 	add_child(game)
 	await _frames(5)
@@ -31,12 +40,21 @@ func _ready() -> void:
 	_check_quality()
 	game.start()
 	game.player.pilot = func() -> Dictionary: return _walk
-	await _crowbar()
-	await _magnet_and_vacuum()
-	await _grinder()
-	await _machine()
-	await _album()
-	await _finish()
+	if _part <= 1:
+		await _crowbar()
+		await _magnet_and_vacuum()
+	if _part != 1 and _part != 3:
+		game.money = 9000
+		await _grinder()
+	if _part == 0 or _part == 3:
+		game.money = 9000
+		if _part == 3:
+			game.owned = {"UP_GRINDER": 1, "UP_PACK": 1}
+		await _machine()
+		await _save_and_continue()
+	if _part <= 1:
+		await _album()
+		await _finish()
 	print("slowest chunk rebuild: %.1f ms" % (_slowest / 1000.0))
 	print("PLAYTEST %s" % ("OK" if _failures == 0 else "FAILED (%d)" % _failures))
 	get_tree().quit(1 if _failures else 0)
@@ -49,7 +67,7 @@ func _check_texts() -> void:
 		_expect(tr(key) != key, "text for " + key)
 	for i in 4:
 		_expect(tr("SCRAP_%d" % i) != "SCRAP_%d" % i, "text for scrap %d" % i)
-	for key: String in ["SAY_HELLO", "SAY_SELL", "SAY_SOLD", "SAY_BOUGHT", "SAY_POOR", "SAY_LOCKED", "SAY_OWNED", "LEVEL", "NEEDS", "ALBUM", "SUM", "BUY_TITLE", "PC_TEXT", "PC_HINT"]:
+	for key: String in ["SAY_HELLO", "SAY_SELL", "SAY_SOLD", "SAY_BOUGHT", "SAY_POOR", "SAY_LOCKED", "SAY_OWNED", "LEVEL", "NEEDS", "ALBUM", "SUM", "BUY_TITLE", "PC_TEXT", "PC_HINT", "CONTINUE", "TOGETHER", "SAVE_LINE", "PARTNER_CAME"]:
 		_expect(tr(key) != key, "text for " + key)
 
 
@@ -182,7 +200,7 @@ func _magnet_and_vacuum() -> void:
 	_expect(game.loose.pieces.size() <= LooseScrap.LIMIT and absf(kilos - 800.0) < 0.5, "too much scrap is merged, not lost")
 	var begin := Time.get_ticks_usec()
 	for i in 20:
-		game.loose.advance(0.016, LooseScrap.Pull.new(), 0.0)
+		game.loose.advance(0.016, [LooseScrap.Pull.new()] as Array[LooseScrap.Pull])
 	print("moving %d pieces: %.2f ms" % [game.loose.pieces.size(), (Time.get_ticks_usec() - begin) / 20000.0])
 	game.loose.clear()
 
@@ -233,6 +251,7 @@ func _album() -> void:
 
 
 func _grinder() -> void:
+	_expect(game.buy("UP_CLAW") or _part == 0, "claw can be bought")
 	_expect(game.buy("UP_GRINDER"), "grinder can be bought")
 	game.resume()
 	game.player.position = Vector3(-6.0, 1.5, 0.0)
@@ -339,6 +358,48 @@ func _is_sealed() -> bool:
 		if space.intersect_ray(query).is_empty():
 			return false
 	return true
+
+
+## Everything has to be the same after leaving the game and coming back.
+func _save_and_continue() -> void:
+	_expect(SaveGame.latest() == 0 and SaveGame.free_slot() == 1, "tests start without saved games")
+	game.slot = 2
+	game.carried.assign(["TYRE", "COPPER"])
+	game.scrap = [10.0, 20.0, 0.0, 5.5]
+	_drop_scrap(9.0)
+	await _frames(60)
+	game.pause()
+	var before := game.to_world()
+	_expect(SaveGame.latest() == 2 and SaveGame.free_slot() == 1, "the game is saved when it is paused")
+	_expect(SaveGame.summary(2).money == game.money, "the menu knows the money of a saved game")
+	print("size of a saved game: %d kB" % (FileAccess.get_file_as_bytes(SaveGame._path(2)).size() / 1024))
+	game.to_title()
+	game.start()
+	await _frames(2)
+	_expect(game.money == 0 and game.machine == null, "a new game starts from nothing")
+	_expect(game.continue_game(2), "a saved game can be continued")
+	var after := game.to_world()
+	for key: String in before:
+		if key != "loose":
+			_expect(var_to_str(before[key]) == var_to_str(after[key]), "%s is the same after loading" % key)
+	_expect(before.loose.size() == 4 and range(4).all(func(i: int) -> bool:
+		return before.loose[i].slice(0, 6) == after.loose[i].slice(0, 6)), "loose scrap is the same after loading")
+	await _frames(30)
+	_expect(game.player.position.distance_to(before.place[0]) < 0.2, "the player is where the game was saved")
+	game.enter_machine()
+	game.save()
+	game.start()
+	game.continue_game(2)
+	_expect(game.driving, "whoever saved in the vehicle still sits in it")
+	await _frames(10)
+	_expect(game.view.global_position.distance_to(game.machine.global_position) < 2.0, "the camera is in the cab")
+	game.leave_machine()
+	var damaged := FileAccess.open(SaveGame._path(3), FileAccess.WRITE)
+	damaged.store_string("not a saved game at all")
+	damaged.close()
+	_expect(SaveGame.summary(3).is_empty() and not game.continue_game(3), "a damaged file is ignored")
+	game.slot = 0
+	await _frames(30)
 
 
 func _finish() -> void:

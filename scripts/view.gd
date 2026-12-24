@@ -62,14 +62,19 @@ func aim(new_yaw: float, new_pitch: float) -> void:
 
 
 ## Moves the camera away from the eyes until leave() is called.
-func visit(place: Transform3D, fov: float) -> void:
+func visit(place: Transform3D, fov: float, at_once := false) -> void:
 	_place = place
 	_place_fov = fov
 	_visiting = true
+	if at_once:
+		_way = 1.0
 
 
-func leave() -> void:
+func leave(at_once := false) -> void:
 	_visiting = false
+	if at_once and _way > 0.0:
+		# The last bit brings the camera exactly back to the eyes.
+		_way = 0.001
 
 
 func follow(point: Vector3) -> void:

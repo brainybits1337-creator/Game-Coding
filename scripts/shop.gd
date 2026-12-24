@@ -36,6 +36,16 @@ static func scrap_value(layer: int, kilos: float) -> int:
 	return roundi(SCRAP_PRICES[layer] * kilos)
 
 
+## What a load of finds and scrap is worth.
+static func load_value(finds: Array, scrap: Array) -> int:
+	var sum := 0
+	for key: String in finds:
+		sum += Find.TYPES[key].value
+	for layer in scrap.size():
+		sum += scrap_value(layer, scrap[layer])
+	return sum
+
+
 static func capacity(owned: Dictionary) -> int:
 	return 8 + 6 * owned.get("UP_PACK", 0) + 20 * owned.get("UP_MACHINE", 0)
 
@@ -46,6 +56,11 @@ static func scrap_capacity(owned: Dictionary) -> float:
 
 static func detector_range(owned: Dictionary) -> float:
 	return [7.0, 11.0, 16.0][owned.get("UP_DETECTOR", 0)]
+
+
+## The model of the best tool for the hands.
+static func tool_name(owned: Dictionary) -> String:
+	return "grinder" if owned.has("UP_GRINDER") else "claw" if owned.has("UP_CLAW") else "crowbar"
 
 
 static func hand_tool(owned: Dictionary) -> Dictionary:

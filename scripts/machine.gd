@@ -18,7 +18,14 @@ const LAYER := 2
 ## How far behind the vehicle the driver gets out.
 const EXIT := 2.4
 
+## Somebody at this computer drives.
 var driven := false
+## The other player drives, so this computer only shows the vehicle where they are.
+var towed := false:
+	set(value):
+		towed = value
+		_goal = to_data()
+var drilling := false
 
 ## Set by automated tests to steer without real input devices.
 var pilot: Callable
@@ -27,6 +34,8 @@ var _view: View
 var _body := create_model()
 var _drill: MeshInstance3D = _body.get_node("Drill")
 var _wait := 0.0
+## Position and heading that the other player reported last.
+var _goal := []
 
 
 func _init(view: View) -> void:
@@ -76,6 +85,23 @@ func use_drill(kind: String) -> void:
 	_drill.mesh = Junk.mesh(kind)
 
 
+## Where the vehicle stands and where it looks.
+func to_data() -> Array:
+	return [global_position, _body.rotation]
+
+
+func restore(place: Array) -> void:
+	global_position = place[0]
+	_body.rotation = place[1]
+	velocity = Vector3.ZERO
+
+
+## News from the other player who drives.
+func follow(place: Array, is_drilling: bool) -> void:
+	_goal = place
+	drilling = is_drilling
+
+
 ## The place where the driver gets out: behind the vehicle, or beside it if something is in the way.
 func exit() -> Vector3:
 	var middle := global_position + Vector3.UP * 0.6
@@ -97,6 +123,9 @@ func _add_shape(body: CollisionObject3D, shape: Shape3D, at: Vector3) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if towed:
+		_tow(delta)
+		return
 	var orders := {"drive": 0.0, "drill": false}
 	if driven:
 		orders = pilot.call() if pilot.is_valid() else {
@@ -112,6 +141,7 @@ func _physics_process(delta: float) -> void:
 	velocity.y = maxf(velocity.y - GRAVITY * delta, -20.0)
 	move_and_slide()
 
+	drilling = orders.drill
 	if driven:
 		_view.follow(global_position + _body.basis * SEAT)
 		# Everything around the driver rattles while the drill turns.
@@ -124,3 +154,13 @@ func _physics_process(delta: float) -> void:
 				_wait = DRILL_DELAY
 				# Slightly above the axis, so that the tunnel floor meets the tracks.
 				drill_requested.emit(global_position + forward * 1.5 + Vector3.UP * 0.5)
+
+
+func _tow(delta: float) -> void:
+	var share := 1.0 - exp(-14.0 * delta)
+	var way: Vector3 = _goal[0] - global_position
+	# After the winch has pulled it up, the vehicle does not fly through the heap.
+	global_position += way if way.length() > 6.0 else way * share
+	_body.quaternion = _body.quaternion.slerp(Quaternion.from_euler(_goal[1]), share)
+	if drilling:
+		_drill.rotate_z(-delta * 14.0)

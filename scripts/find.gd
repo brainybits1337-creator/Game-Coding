@@ -52,13 +52,21 @@ var value: int
 var rarity: Rarity
 ## Rare enough for the detector.
 var treasure: bool
+## The same on both computers in a game for two.
+var id: int
+## Somebody has asked for it, and the answer is on its way.
+var claimed := false
 
 var _sparkle: Node3D
+
+static var _last_id := 0
 
 
 static func create(find_type: String) -> Find:
 	var find := Find.new()
 	var data: Dictionary = TYPES[find_type]
+	_last_id += 1
+	find.id = _last_id
 	find.type = find_type
 	find.value = data.value
 	find.rarity = data.rarity
@@ -69,6 +77,26 @@ static func create(find_type: String) -> Find:
 	find.add_child(visual)
 	if find.rarity >= Rarity.EPIC:
 		find._add_sparkle()
+	if find_type == GOAL:
+		var shine := OmniLight3D.new()
+		shine.light_color = GOLD
+		shine.omni_range = 5.0
+		shine.position.y = 1.2
+		find.add_child(shine)
+	return find
+
+
+## Everything needed to put the same find somewhere else.
+func to_data() -> Array:
+	return [id, type, position, rotation]
+
+
+static func from_data(data: Array) -> Find:
+	var find := create(data[1])
+	find.id = data[0]
+	find.position = data[2]
+	find.rotation = data[3]
+	_last_id = maxi(_last_id, find.id)
 	return find
 
 
@@ -104,11 +132,6 @@ static func scatter(parent: Node3D) -> Array[Find]:
 	var goal := create(GOAL)
 	goal.position = Vector3(randf_range(-7.0, 7.0), -35.5, randf_range(-7.0, 7.0))
 	goal.rotation = Vector3(0.0, goal.rotation.y, 0.0)
-	var shine := OmniLight3D.new()
-	shine.light_color = GOLD
-	shine.omni_range = 5.0
-	shine.position.y = 1.2
-	goal.add_child(shine)
 	finds.append(goal)
 	parent.add_child(goal)
 	return finds

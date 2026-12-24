@@ -1,11 +1,7 @@
 class_name Hud
 extends CanvasLayer
-## Status display and all menus.
+## Status display during the game and the screen of the shop computer.
 
-signal start_pressed
-signal resume_pressed
-
-const FONT := preload("res://fonts/lilita_one.woff2")
 const GOLD := Color(1.0, 0.82, 0.4)
 const SOFT := Color(0.82, 0.8, 0.76)
 
@@ -19,18 +15,19 @@ var _depth := Label.new()
 var _detector := ProgressBar.new()
 var _prompt := Label.new()
 var _toast := Label.new()
-var _menu := ColorRect.new()
-var _box := VBoxContainer.new()
+var _saved := Ui.label("SAVED", 18, SOFT)
 var _toast_left := 0.0
+var _saved_left := 0.0
 
 
 func _ready() -> void:
 	_status.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_status.hide()
 	add_child(_status)
 	_place(_money, 34, Control.PRESET_TOP_LEFT, Vector2(28, 18), GOLD)
-	_money.add_theme_font_override("font", FONT)
-	_toast.add_theme_font_override("font", FONT)
+	_money.add_theme_font_override("font", Ui.FONT)
+	_toast.add_theme_font_override("font", Ui.FONT)
 	_place(_pack, 20, Control.PRESET_TOP_LEFT, Vector2(28, 66))
 	_place(_scrap, 20, Control.PRESET_TOP_LEFT, Vector2(28, 94))
 	_place(_depth, 20, Control.PRESET_TOP_LEFT, Vector2(28, 122))
@@ -59,20 +56,17 @@ func _ready() -> void:
 	cross.offset_right = 2
 	cross.offset_bottom = 2
 
-	_menu.color = Color(0.06, 0.04, 0.02, 0.72)
-	_menu.set_anchors_preset(Control.PRESET_FULL_RECT)
-	add_child(_menu)
-	var center := CenterContainer.new()
-	center.set_anchors_preset(Control.PRESET_FULL_RECT)
-	_menu.add_child(center)
-	_box.add_theme_constant_override("separation", 12)
-	center.add_child(_box)
+	_saved.modulate.a = 0.0
+	add_child(_saved)
+	_saved.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_MINSIZE, 24)
 	add_child(shop)
 
 
 func _process(delta: float) -> void:
 	_toast_left -= delta
 	_toast.modulate.a = clampf(_toast_left, 0.0, 1.0)
+	_saved_left -= delta
+	_saved.modulate.a = clampf(_saved_left, 0.0, 1.0)
 
 
 func update_status(game: Game, depth: float, signal_strength: float) -> void:
@@ -99,26 +93,18 @@ func toast(text: String, color := GOLD) -> void:
 	_toast_left = 3.0
 
 
-func hide_menu() -> void:
-	_menu.hide()
+func show_saved() -> void:
+	_saved_left = 2.0
+
+
+func show_status() -> void:
 	shop.close()
 	_status.show()
 
 
-func show_title() -> void:
-	_open("TITLE", 78)
-	_text(tr("SUBTITLE"), 22)
-	_button(tr("START"), start_pressed.emit).grab_focus()
-	_quit_button()
-	_text(tr("HELP"), 16, SOFT)
-
-
-func show_pause() -> void:
-	_open("PAUSED", 52)
-	_button(tr("RESUME"), resume_pressed.emit).grab_focus()
-	_button(tr("RESTART"), start_pressed.emit)
-	_quit_button()
-	_text(tr("HELP"), 16, SOFT)
+func hide_status() -> void:
+	shop.close()
+	_status.hide()
 
 
 func show_shop(game: Game) -> void:
@@ -126,50 +112,8 @@ func show_shop(game: Game) -> void:
 	shop.open(game)
 
 
-func show_win(time: float, earned: int) -> void:
-	_open("WON", 44)
-	_text(tr("WON_TEXT") % ["%d:%02d" % [int(time) / 60, int(time) % 60], earned], 24)
-	_button(tr("KEEP_GOING"), resume_pressed.emit).grab_focus()
-	_button(tr("RESTART"), start_pressed.emit)
-
-
-func _open(title: String, size: int) -> void:
-	for child in _box.get_children():
-		_box.remove_child(child)
-		child.queue_free()
-	_menu.show()
-	_status.hide()
-	_text(tr(title), size, GOLD, true)
-
-
-func _text(text: String, size: int, color := Color.WHITE, fancy := false) -> void:
-	var label := Label.new()
-	label.text = text
-	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_style(label, size, color)
-	if fancy:
-		label.add_theme_font_override("font", FONT)
-	_box.add_child(label)
-
-
-func _button(text: String, action: Callable) -> Button:
-	var button := Button.new()
-	button.text = text
-	button.custom_minimum_size = Vector2(300, 54)
-	button.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	button.add_theme_font_size_override("font_size", 22)
-	button.pressed.connect(action)
-	_box.add_child(button)
-	return button
-
-
-func _quit_button() -> void:
-	if not OS.has_feature("web"):
-		_button(tr("QUIT"), get_tree().quit)
-
-
 func _place(label: Label, size: int, preset: Control.LayoutPreset, offset: Vector2, color := Color.WHITE) -> void:
-	_style(label, size, color)
+	Ui.style(label, size, color)
 	label.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_status.add_child(label)
 	label.set_anchors_preset(preset)
@@ -180,13 +124,6 @@ func _place(label: Label, size: int, preset: Control.LayoutPreset, offset: Vecto
 	label.offset_right = offset.x
 	label.offset_top = offset.y
 	label.offset_bottom = offset.y
-
-
-func _style(label: Label, size: int, color: Color) -> void:
-	label.add_theme_font_size_override("font_size", size)
-	label.add_theme_color_override("font_color", color)
-	label.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.02, 0.85))
-	label.add_theme_constant_override("outline_size", 7)
 
 
 func _flat(color: Color) -> StyleBoxFlat:

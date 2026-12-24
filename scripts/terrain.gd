@@ -40,6 +40,11 @@ var _pending := {}
 var _material := StandardMaterial3D.new()
 
 
+## `saved` is the result of to_bytes(), or empty for an untouched heap.
+func _init(saved := PackedByteArray()) -> void:
+	_density = saved.to_float32_array()
+
+
 func _ready() -> void:
 	_material.albedo_texture = preload("res://textures/junk.jpg")
 	_material.normal_enabled = true
@@ -52,12 +57,19 @@ func _ready() -> void:
 	_material.uv1_scale = Vector3.ONE * 0.45
 	_material.roughness = 1.0
 	_material.albedo_color = Color(0.5, 0.48, 0.47)
-	_fill()
+	if _density.size() == POINTS.x * POINTS.y * POINTS.z:
+		_mark(Vector3i.ZERO, POINTS - Vector3i.ONE)
+	else:
+		_fill()
 	rebuild(1000)
 
 
+func to_bytes() -> PackedByteArray:
+	return _density.to_byte_array()
+
+
 ## Removes a ball of scrap, except for parts that are harder than the tool.
-## Returns the objects that came loose.
+## Returns the objects that came loose. The order of several cuts makes no difference to the result.
 func dig(center: Vector3, radius: float, power: int) -> Array[Junk.Item]:
 	var gained: Array[Junk.Item] = []
 	rebuild(1000)

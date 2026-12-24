@@ -33,11 +33,12 @@ func _ready() -> void:
 	add_child(_suction)
 
 
-func play(sound: String, pitch := 1.0) -> void:
+func play(sound: String, pitch := 1.0, loudness := 1.0) -> void:
 	var player := _players[_next]
 	_next = (_next + 1) % VOICES
 	player.stream = _sounds[sound]
 	player.pitch_scale = pitch * randf_range(0.95, 1.05)
+	player.volume_linear = loudness
 	player.play()
 
 
