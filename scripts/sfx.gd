@@ -4,6 +4,9 @@ extends Node
 const RATE := 22050
 const VOICES := 10
 
+## The vacuum of the other player sounds from where they are.
+var hum: AudioStreamWAV
+
 var _sounds := {}
 var _players: Array[AudioStreamPlayer] = []
 var _next := 0
@@ -29,7 +32,8 @@ func _ready() -> void:
 		var player := AudioStreamPlayer.new()
 		add_child(player)
 		_players.append(player)
-	_suction.stream = _hum(0.5, 0.3)
+	hum = _hum(0.5, 0.3)
+	_suction.stream = hum
 	add_child(_suction)
 
 

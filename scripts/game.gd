@@ -104,6 +104,7 @@ func _process(delta: float) -> void:
 		return
 	time += delta
 	_hint_wait -= delta
+	player.steering = driving and state == State.PLAYING
 	_attract(delta)
 	_collect()
 	var here := position_now()
@@ -283,6 +284,7 @@ func _stop(new_state: State) -> void:
 	Sfx.suction(false)
 	player.show_vacuum(false, false)
 	player.active = false
+	player.steering = false
 	if machine:
 		machine.driven = false
 	_was_captured = false
@@ -361,7 +363,8 @@ func activity() -> int:
 		| (Partner.SUCKING if _effects.stream.emitting else 0) \
 		| (Partner.DIGGING if busy or (driving and machine.drilling) else 0) \
 		| (Partner.FULL if scrap_kilos() >= Shop.scrap_capacity(owned) - 0.01 else 0) \
-		| (Partner.SHOPPING if state == State.SHOP else 0)
+		| (Partner.SHOPPING if state == State.SHOP else 0) \
+		| (Partner.FALLING if player.active and not player.is_on_floor() else 0)
 
 
 func greet(who: int) -> void:

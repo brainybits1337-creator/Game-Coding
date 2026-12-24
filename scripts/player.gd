@@ -16,12 +16,24 @@ var active := false:
 		active = value
 		_shape.disabled = not value
 		_hands.visible = value
+		_arms.visible = value
 		velocity = Vector3.ZERO
+## True while both hands are on the levers of the vehicle.
+var steering := false:
+	set(value):
+		if value == steering:
+			return
+		steering = value
+		_arms.visible = active or steering
+		for side: String in ["l", "r"]:
+			var lever := Motion.LEVER * Vector3(-1.0 if side == "l" else 1.0, 1.0, 1.0) - Machine.SEAT
+			_arms.motion.hold(side, "lever", Transform3D(Basis.IDENTITY, lever))
 
 ## Set by automated tests to steer without real input devices.
 var pilot: Callable
 
 var _shape := CollisionShape3D.new()
+var _arms := Worker.new()
 var _hands := Node3D.new()
 var _tools := {}
 var _tool := "crowbar"
@@ -46,6 +58,14 @@ func _ready() -> void:
 	floor_snap_length = 0.3
 	_build_tools()
 	_view.camera.add_child(_hands)
+	_arms.only_arms = true
+	_arms.look = Profile.look
+	_view.camera.add_child(_arms)
+
+
+## The own sleeves and gloves can be seen, too.
+func dress(look: Dictionary) -> void:
+	_arms.dress(look)
 
 
 func _physics_process(delta: float) -> void:
@@ -85,23 +105,33 @@ func use_tool(tool: String) -> void:
 ## The crowbar pries, the claw grabs, the grinder shakes.
 func _move_tool(digging: bool) -> void:
 	var swing := sin(_swing * PI)
+	var hand := Vector3(0.27, -0.27, -0.42)
+	var turn := Vector3.ZERO
 	match _tool:
 		"crowbar":
-			_hands.position = Vector3(0.36, -0.34, -0.55 - 0.3 * swing)
-			_hands.rotation = Vector3(0.35 - 0.75 * swing, 0.18, 0.1)
+			hand.z -= 0.28 * swing
+			turn = Vector3(0.45 - 0.85 * swing, 0.2, 0.1)
 		"claw":
-			_hands.position = Vector3(0.34, -0.36, -0.5 - 0.45 * swing)
-			_hands.rotation = Vector3(0.12, 0.12, 2.5 * swing)
+			hand.z -= 0.4 * swing
+			turn = Vector3(0.14, 0.16, 2.5 * swing)
 		"grinder":
-			_hands.position = Vector3(0.3, -0.3, -0.62)
-			_hands.rotation = Vector3(0.1, 0.2, -0.5)
+			turn = Vector3(0.12, 0.3, -0.45)
 			if digging:
-				_hands.position += Vector3(randf_range(-0.006, 0.006), randf_range(-0.006, 0.006), -0.12)
+				hand += Vector3(randf_range(-0.006, 0.006), randf_range(-0.006, 0.006), -0.1)
+	_hands.basis = Basis.from_euler(turn)
+	_hands.position = hand - _hands.basis * (Motion.GRIPS[_tool][0] as Vector3)
+	var motion := _arms.motion
+	motion.hold("r", _tool, _hands.transform)
+	if _nozzle.visible:
+		motion.hold("l", "nozzle", _nozzle.transform)
+	else:
+		# Only the grinder needs both hands.
+		motion.hold("l", _tool, _hands.transform if _tool == "grinder" else null)
 
 
 func show_vacuum(owned: bool, running: bool) -> void:
 	_nozzle.visible = owned and active
-	_nozzle.position = Vector3(-0.36, -0.34, -0.5)
+	_nozzle.position = Vector3(-0.3, -0.36, -0.52)
 	_nozzle.rotation = Vector3(0.1, -0.16, 0.0)
 	if running:
 		_nozzle.position += Vector3(randf_range(-0.006, 0.006), randf_range(-0.006, 0.006), -0.06)

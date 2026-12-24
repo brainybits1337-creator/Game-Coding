@@ -96,6 +96,11 @@ func restore(place: Array) -> void:
 	velocity = Vector3.ZERO
 
 
+## Where the driver sits, with every turn of the vehicle.
+func body_place() -> Transform3D:
+	return _body.global_transform
+
+
 ## News from the other player who drives.
 func follow(place: Array, is_drilling: bool) -> void:
 	_goal = place
