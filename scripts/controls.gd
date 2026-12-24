@@ -11,14 +11,20 @@ func _enter_tree() -> void:
 	_action("look_up", [], [], JOY_AXIS_RIGHT_Y, -1.0)
 	_action("look_down", [], [], JOY_AXIS_RIGHT_Y, 1.0)
 	_action("dig", [], [], JOY_AXIS_TRIGGER_RIGHT, 1.0)
+	_action("suck", [KEY_Q], [], JOY_AXIS_TRIGGER_LEFT, 1.0)
 	_action("jump", [KEY_SPACE], [JOY_BUTTON_A])
 	_action("use", [KEY_E], [JOY_BUTTON_X])
 	_action("winch", [KEY_F], [JOY_BUTTON_Y])
 	_action("pause", [KEY_ESCAPE, KEY_P], [JOY_BUTTON_START])
 	_action("fullscreen", [KEY_F11], [])
+	_click("dig", MOUSE_BUTTON_LEFT)
+	_click("suck", MOUSE_BUTTON_RIGHT)
+
+
+func _click(action: String, button: MouseButton) -> void:
 	var click := InputEventMouseButton.new()
-	click.button_index = MOUSE_BUTTON_LEFT
-	InputMap.action_add_event("dig", click)
+	click.button_index = button
+	InputMap.action_add_event(action, click)
 
 
 func _action(action: String, keys: Array, buttons: Array, axis := -1, direction := 0.0) -> void:

@@ -19,6 +19,8 @@ func _ready() -> void:
 	# Drawing only the captured frames keeps software rendering fast enough.
 	RenderingServer.render_loop_enabled = false
 	seed(3)
+	Album.path = "user://album_test.cfg"
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(Album.path))
 	game = GameScene.instantiate()
 	add_child(game)
 	await _frames(5)
@@ -28,8 +30,10 @@ func _ready() -> void:
 	game.start()
 	game.player.pilot = func() -> Dictionary: return _walk
 	await _shovel()
+	await _magnet_and_vacuum()
 	await _hammer()
 	await _machine()
+	await _album()
 	await _finish()
 	print("slowest chunk rebuild: %.1f ms" % (_slowest / 1000.0))
 	print("PLAYTEST %s" % ("OK" if _failures == 0 else "FAILED (%d)" % _failures))
@@ -41,29 +45,33 @@ func _check_texts() -> void:
 		_expect(tr(key) != key and tr(key + "_D") != key + "_D", "text for " + key)
 	for key: String in Find.TYPES:
 		_expect(tr(key) != key, "text for " + key)
+	for i in 4:
+		_expect(tr("SCRAP_%d" % i) != "SCRAP_%d" % i, "text for scrap %d" % i)
+	for key: String in ["SAY_HELLO", "SAY_SELL", "SAY_SOLD", "SAY_BOUGHT", "SAY_POOR", "SAY_LOCKED", "SAY_OWNED", "LEVEL", "NEEDS", "ALBUM", "SUM"]:
+		_expect(tr(key) != key, "text for " + key)
 
 
 ## Every layer has to pay for the tool that opens the next one, with room to spare.
 func _check_economy() -> void:
 	var worth := [0, 0, 0, 0]
 	for find in game.finds:
-		if find.type != "SARCOPHAGUS":
+		if find.type != "GOLDCAR":
 			worth[Terrain.hardness_at(find.position)] += find.value
 	print("value per layer: ", worth)
-	_expect(worth[0] > 150 * 2, "soil pays for the jackhammer")
-	_expect(worth[1] > 700 * 1.5, "clay pays for the vehicle")
-	_expect(worth[2] > 1600 * 1.5, "rock pays for the diamond head")
+	_expect(worth[0] > 150 * 2, "junk pays for the jackhammer")
+	_expect(worth[1] > 700 * 1.5, "rusty metal pays for the vehicle")
+	_expect(worth[2] > 1600 * 1.5, "scrap metal pays for the diamond head")
 	for find in game.finds:
 		_expect(not game.terrain.is_open(find.position), "%s starts buried" % find.type)
 
 
 func _shovel() -> void:
 	await _frames(60)
-	_expect(absf(game.player.position.y - 0.85) < 0.3, "player stands on the meadow (%.2f)" % game.player.position.y)
+	_expect(absf(game.player.position.y - 0.85) < 0.3, "player stands in the yard (%.2f)" % game.player.position.y)
 	_walk.move = Vector2(0.0, -1.0)
 	await _frames(100)
 	_walk.move = Vector2.ZERO
-	_expect(game.player.position.z < 7.0, "player walks onto the plot (%.1f)" % game.player.position.z)
+	_expect(game.player.position.z < 7.0, "player walks onto the heap (%.1f)" % game.player.position.z)
 	await _capture("2_surface")
 	game.view.aim(0.3, -0.7)
 	_walk.dig = true
@@ -72,22 +80,105 @@ func _shovel() -> void:
 	game.view.aim(0.3, -1.5)
 	await _frames(60 * 25)
 	_walk.dig = false
+	_expect(game.scrap_kilos() > 10.0, "digging yields scrap (%.0f kg)" % game.scrap_kilos())
 	_expect(game.player.position.y < -5.0, "shovel digs down (%.1f m)" % game.player.position.y)
-	_expect(game.player.position.y > -9.5, "clay stops the shovel (%.1f m)" % game.player.position.y)
-	await _expose("COINS")
+	_expect(game.player.position.y > -9.5, "rusty metal stops the shovel (%.1f m)" % game.player.position.y)
+	await _expose("RADIO")
 	await _capture("4_find")
-	await _grab("COINS")
-	_expect("COINS" in game.carried, "coins are collected")
+	await _grab("RADIO")
+	_expect("RADIO" in game.carried, "radio is collected")
 	game.winch_up()
 	await _frames(30)
 	_expect(game.player.position.y > 0.5, "winch returns to the surface")
+	var worth := game.load_value()
 	game.open_shop()
-	_expect(game.money >= 60 and game.carried.is_empty(), "finds are sold (%d)" % game.money)
+	_expect(game.money == 0 and worth > 65, "nothing is sold without asking")
+	await _capture("5_shop_sell")
+	game.sell_all()
+	_expect(game.money == worth and game.carried.is_empty() and game.scrap_kilos() == 0.0, "everything is sold (%d)" % game.money)
 	_expect(not game.buy("UP_DRILL"), "drill head needs the vehicle")
-	game.money = 5000
+	game.money = 9000
+	game.hud.show_shop(game)
 	await _frames(2)
-	game.hud.show_shop(game.money, game.owned)
-	await _capture("5_shop")
+	await _capture("5_shop_buy")
+
+
+## Scrap out of reach has to come closer with a magnet and even more so with the vacuum.
+func _magnet_and_vacuum() -> void:
+	game.resume()
+	game.player.position = Vector3(0.0, 1.0, 14.5)
+	game.view.aim(PI, -0.35)
+	await _frames(30)
+	_drop_scrap(4.0)
+	await _frames(90)
+	_expect(game.scrap_kilos() == 0.0, "without a magnet scrap stays where it is")
+	for i in 3:
+		_expect(game.buy("UP_MAGNET"), "magnet level %d" % (i + 1))
+	await _frames(90)
+	_expect(game.scrap_kilos() > 3.9, "magnet attracts scrap (%.1f kg)" % game.scrap_kilos())
+	game.scrap.fill(0.0)
+	_drop_scrap(6.9)
+	await _frames(60)
+	_expect(game.scrap_kilos() == 0.0, "scrap is out of reach of the magnet")
+	for i in 2:
+		_expect(game.buy("UP_VACUUM"), "vacuum level %d" % (i + 1))
+	var find := Find.create("TYRE")
+	find.position = game.player.position + Vector3(0.0, 0.5, 6.5)
+	game.finds.append(find)
+	game.add_child(find)
+	Input.action_press("suck")
+	await _frames(20)
+	await _capture("5b_vacuum")
+	await _frames(70)
+	Input.action_release("suck")
+	_expect(game.scrap_kilos() > 3.9, "vacuum sucks in scrap (%.1f kg)" % game.scrap_kilos())
+	_expect("TYRE" in game.carried, "vacuum sucks in finds")
+	_drop_scrap(4.0)
+	game.scrap[0] = Shop.scrap_capacity(game.owned)
+	await _frames(60)
+	_expect(is_equal_approx(game.scrap_kilos(), Shop.scrap_capacity(game.owned)), "full bag takes no more scrap")
+	_expect(not game.loose.pieces.is_empty(), "scrap stays outside when the bag is full")
+	game.loose.clear()
+	game.scrap.fill(0.0)
+	game.carried.clear()
+	for i in 400:
+		game.loose.spill(Vector3(5.0, 4.0, 0.0), Vector3.ZERO, [1.0, 1.0, 0.0, 0.0] as Array[float])
+	var kilos := 0.0
+	for piece in game.loose.pieces:
+		kilos += piece.kilos
+	_expect(game.loose.pieces.size() <= LooseScrap.LIMIT and absf(kilos - 800.0) < 0.5, "too much scrap is merged, not lost")
+	var begin := Time.get_ticks_usec()
+	for i in 20:
+		game.loose.advance(0.016, LooseScrap.Pull.new(), 0.0)
+	print("moving %d pieces: %.2f ms" % [game.loose.pieces.size(), (Time.get_ticks_usec() - begin) / 20000.0])
+	game.loose.clear()
+
+
+func _drop_scrap(distance: float) -> void:
+	game.loose.clear()
+	for i in 4:
+		var at := game.player.position + Vector3(-1.2 + i * 0.8, 0.0, distance)
+		game.loose.spill(at, at + Vector3.UP, [1.0, 0.0, 0.0, 0.0] as Array[float])
+
+
+func _album() -> void:
+	_expect(Album.count() == 0, "album starts empty")
+	var duck := Find.create("DUCK")
+	duck.position = game.player.position
+	game.finds.append(duck)
+	game.add_child(duck)
+	game.carried.clear()
+	await _frames(3)
+	_expect(Album.has("DUCK") and Album.count() == 1, "a special find goes into the album")
+	game.scrap = [35.0, 12.0, 60.0, 22.0]
+	game.carried.append_array(["ARCADE", "TYRE", "TYRE", "CANS", "COPPER", "ENGINE"])
+	Album.add("ROBOT")
+	Album.add("UFO")
+	game.open_shop()
+	await _frames(2)
+	await _capture("9b_shop_late")
+	game.sell_all()
+	game.resume()
 
 
 func _hammer() -> void:
@@ -99,12 +190,12 @@ func _hammer() -> void:
 	await _frames(60 * 20)
 	_walk.dig = false
 	_expect(game.player.position.y < -14.0 and game.player.position.y > -19.5,
-		"rock stops the jackhammer (%.1f m)" % game.player.position.y)
-	await _capture("6_clay")
+		"scrap metal stops the jackhammer (%.1f m)" % game.player.position.y)
+	await _capture("6_rust")
 	for i in 40:
-		game.carried.append("COAL")
+		game.carried.append("CANS")
 	var before := game.finds.size()
-	await _expose("SKULL")
+	await _expose("JUKEBOX")
 	await _frames(5)
 	_expect(game.finds.size() == before, "full backpack collects nothing")
 	game.carried.clear()
@@ -117,6 +208,8 @@ func _machine() -> void:
 	game.winch_up()
 	await _frames(60)
 	game.machine.pilot = func() -> Dictionary: return _drive
+	game.view.aim(atan2(game.player.position.x - Surroundings.MACHINE_SPOT.x, game.player.position.z - Surroundings.MACHINE_SPOT.z), -0.15)
+	await _frames(2)
 	await _capture("7_vehicle")
 	_expect(Terrain.hardness_at(Surroundings.SHOP) == Terrain.BEDROCK, "no digging outside the fence")
 	game.player.position = Vector3(-1.5, 0.9, 10.0)
@@ -128,7 +221,7 @@ func _machine() -> void:
 	_drive = {"drive": 1.0, "drill": true}
 	await _frames(60 * 5)
 	await _capture("8_drilling")
-	# Drive in a spiral, as a player would, until the basalt is reached.
+	# Drive in a spiral, as a player would, until the deepest layer is reached.
 	for i in 60 * 45:
 		game.view.aim(game.view.yaw + 0.012, -0.65)
 		await get_tree().physics_frame
@@ -137,8 +230,8 @@ func _machine() -> void:
 		if game.machine.position.y < -29.0:
 			break
 	_expect(_is_sealed(), "no holes in the tunnel walls")
-	_expect(game.machine.position.y < -28.0, "vehicle drills into basalt (%.1f m)" % game.machine.position.y)
-	await _capture("9_basalt")
+	_expect(game.machine.position.y < -28.0, "vehicle drills into the deepest layer (%.1f m)" % game.machine.position.y)
+	await _capture("9_electronics")
 	# Turn towards the middle of the plot, so that there is room to climb.
 	var deep := game.machine.position.y
 	var inwards := atan2(game.machine.position.x, game.machine.position.z)
@@ -167,9 +260,9 @@ func _is_sealed() -> bool:
 
 
 func _finish() -> void:
-	await _expose("SARCOPHAGUS")
-	await _capture("a_sarcophagus")
-	await _grab("SARCOPHAGUS")
+	await _expose("GOLDCAR")
+	await _capture("a_goldcar")
+	await _grab("GOLDCAR")
 	_expect(game.won and game.state == Game.State.PAUSED, "final treasure wins")
 	await _capture("b_won")
 	game.start()

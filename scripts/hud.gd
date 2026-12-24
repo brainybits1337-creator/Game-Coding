@@ -4,14 +4,17 @@ extends CanvasLayer
 
 signal start_pressed
 signal resume_pressed
-signal buy_pressed(key: String)
 
+const FONT := preload("res://fonts/lilita_one.woff2")
 const GOLD := Color(1.0, 0.82, 0.4)
 const SOFT := Color(0.82, 0.8, 0.76)
+
+var shop := ShopMenu.new()
 
 var _status := Control.new()
 var _money := Label.new()
 var _pack := Label.new()
+var _scrap := Label.new()
 var _depth := Label.new()
 var _detector := ProgressBar.new()
 var _prompt := Label.new()
@@ -26,8 +29,11 @@ func _ready() -> void:
 	_status.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_status)
 	_place(_money, 34, Control.PRESET_TOP_LEFT, Vector2(28, 18), GOLD)
+	_money.add_theme_font_override("font", FONT)
+	_toast.add_theme_font_override("font", FONT)
 	_place(_pack, 20, Control.PRESET_TOP_LEFT, Vector2(28, 66))
-	_place(_depth, 20, Control.PRESET_TOP_LEFT, Vector2(28, 94))
+	_place(_scrap, 20, Control.PRESET_TOP_LEFT, Vector2(28, 94))
+	_place(_depth, 20, Control.PRESET_TOP_LEFT, Vector2(28, 122))
 	_place(_prompt, 24, Control.PRESET_CENTER_BOTTOM, Vector2(0, -150))
 	_place(_toast, 26, Control.PRESET_CENTER_TOP, Vector2(0, 110), GOLD)
 	var name_label := Label.new()
@@ -61,6 +67,7 @@ func _ready() -> void:
 	_menu.add_child(center)
 	_box.add_theme_constant_override("separation", 12)
 	center.add_child(_box)
+	add_child(shop)
 
 
 func _process(delta: float) -> void:
@@ -68,8 +75,14 @@ func _process(delta: float) -> void:
 	_toast.modulate.a = clampf(_toast_left, 0.0, 1.0)
 
 
-func update_status(money: int, carried: int, capacity: int, depth: float, signal_strength: float) -> void:
-	_money.text = tr("MONEY") % money
+func update_status(game: Game, depth: float, signal_strength: float) -> void:
+	_money.text = tr("MONEY") % game.money
+	var carried := game.carried.size()
+	var capacity := Shop.capacity(game.owned)
+	var kilos := game.scrap_kilos()
+	var limit := Shop.scrap_capacity(game.owned)
+	_scrap.text = tr("SCRAP") % [kilos, limit]
+	_scrap.modulate = Color(1.0, 0.5, 0.4) if kilos >= limit else Color.WHITE
 	_pack.text = tr("PACK") % [carried, capacity]
 	_pack.modulate = Color(1.0, 0.5, 0.4) if carried >= capacity else Color.WHITE
 	_depth.text = tr("DEPTH") % int(maxf(depth, 0.0))
@@ -80,13 +93,15 @@ func prompt(text: String) -> void:
 	_prompt.text = text
 
 
-func toast(text: String) -> void:
+func toast(text: String, color := GOLD) -> void:
+	_toast.add_theme_color_override("font_color", color)
 	_toast.text = text
 	_toast_left = 3.0
 
 
 func hide_menu() -> void:
 	_menu.hide()
+	shop.hide()
 	_status.show()
 
 
@@ -106,20 +121,9 @@ func show_pause() -> void:
 	_text(tr("HELP"), 16, SOFT)
 
 
-func show_shop(money: int, owned: Dictionary) -> void:
-	_open("SHOP", 42)
-	_text(tr("MONEY") % money, 28)
-	for key: String in Shop.ITEMS:
-		var price := Shop.price(key, owned)
-		var sold_out := Shop.is_sold_out(key, owned)
-		if price < 0 and not sold_out:
-			continue
-		var cost := tr("OWNED") if sold_out else tr("MONEY") % price
-		var button := _button("%s   (%s)\n%s" % [tr(key), cost, tr(key + "_D")], buy_pressed.emit.bind(key))
-		button.custom_minimum_size = Vector2(620, 62)
-		button.add_theme_font_size_override("font_size", 18)
-		button.disabled = sold_out or price > money
-	_button(tr("CLOSE"), resume_pressed.emit).grab_focus()
+func show_shop(game: Game) -> void:
+	_status.hide()
+	shop.open(game)
 
 
 func show_win(time: float, earned: int) -> void:
@@ -135,14 +139,16 @@ func _open(title: String, size: int) -> void:
 		child.queue_free()
 	_menu.show()
 	_status.hide()
-	_text(tr(title), size, GOLD)
+	_text(tr(title), size, GOLD, true)
 
 
-func _text(text: String, size: int, color := Color.WHITE) -> void:
+func _text(text: String, size: int, color := Color.WHITE, fancy := false) -> void:
 	var label := Label.new()
 	label.text = text
 	label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_style(label, size, color)
+	if fancy:
+		label.add_theme_font_override("font", FONT)
 	_box.add_child(label)
 
 

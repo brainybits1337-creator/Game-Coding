@@ -25,6 +25,7 @@ var _shape := CollisionShape3D.new()
 var _hands := Node3D.new()
 var _shovel := Node3D.new()
 var _hammer := Node3D.new()
+var _nozzle := Node3D.new()
 var _wait := 0.0
 var _swing := 0.0
 var _view: View
@@ -80,6 +81,14 @@ func use_hammer(owned: bool) -> void:
 	_shovel.visible = not owned
 
 
+func show_vacuum(owned: bool, running: bool) -> void:
+	_nozzle.visible = owned and active
+	_nozzle.position = Vector3(-0.4, -0.32, -0.62)
+	_nozzle.rotation = Vector3(0.08, -0.2, 0.0)
+	if running:
+		_nozzle.position += Vector3(randf_range(-0.006, 0.006), randf_range(-0.006, 0.006), -0.06)
+
+
 func _dig() -> void:
 	var from := _view.camera.global_position
 	var to := from - _view.camera.global_basis.z * REACH
@@ -92,8 +101,8 @@ func _dig() -> void:
 
 func _build_tools() -> void:
 	var wood := _paint(Color(0.55, 0.36, 0.2))
-	var steel := _paint(Color(0.65, 0.68, 0.72))
-	var yellow := _paint(Color(0.95, 0.7, 0.1))
+	var steel := _paint(Color(0.52, 0.55, 0.6))
+	var yellow := _paint(Color(0.86, 0.55, 0.08))
 	_part(_shovel, Vector3(0.045, 0.045, 0.9), Vector3(0.0, 0.0, 0.1), wood)
 	_part(_shovel, Vector3(0.24, 0.03, 0.3), Vector3(0.0, 0.0, -0.45), steel)
 	_shovel.rotation = Vector3(0.15, 0.25, 0.3)
@@ -104,6 +113,24 @@ func _build_tools() -> void:
 	_hands.add_child(_shovel)
 	_hands.add_child(_hammer)
 	use_hammer(false)
+	_build_nozzle()
+	_view.camera.add_child(_nozzle)
+
+
+## The vacuum nozzle in the left hand.
+func _build_nozzle() -> void:
+	var shape := LowPoly.new()
+	var forwards := Vector3(-PI / 2.0, 0.0, 0.0)
+	shape.cylinder(0.05, 0.05, 0.55, Vector3(0.0, 0.0, 0.1), Color(0.86, 0.55, 0.08), forwards)
+	shape.cylinder(0.055, 0.14, 0.2, Vector3(0.0, 0.0, -0.27), Color(0.16, 0.16, 0.19), forwards, 14)
+	shape.cylinder(0.12, 0.12, 0.02, Vector3(0.0, 0.0, -0.37), Color(0.04, 0.04, 0.05), forwards, 14)
+	shape.box(Vector3(0.05, 0.14, 0.07), Vector3(0.0, -0.09, 0.16), Color(0.82, 0.22, 0.17))
+	for i in 5:
+		shape.ball(0.06, Vector3(-0.03 * i, -0.05 * i, 0.38 + 0.05 * i), Color(0.16, 0.16, 0.19))
+	var visual := shape.bake()
+	visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_nozzle.add_child(visual)
+	_nozzle.visible = false
 
 
 func _part(parent: Node3D, size: Vector3, at: Vector3, material: Material) -> void:

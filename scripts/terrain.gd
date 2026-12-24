@@ -1,25 +1,41 @@
 class_name Terrain
 extends Node3D
-## Diggable ground. A density grid is turned into smooth meshes ("surface nets").
+## Diggable scrap heap. A density grid is turned into smooth meshes ("surface nets").
 ## Density above zero is solid. Only chunks touched by digging are rebuilt.
 
 const VOXEL := 0.5
 const CHUNK := 16
-const POINTS := Vector3i(49, 85, 49)
+const POINTS := Vector3i(49, 93, 49)
 const ORIGIN := Vector3(-12.0, -40.0, -12.0)
 const ROW := POINTS.x
 const SLAB := POINTS.x * POINTS.y
-## Rock this close to the edge of the plot can never be dug.
+## This close to the edge of the plot nothing can be dug.
 const BORDER := 1.0
 
 ## Lower end of each layer in metres, with its colour. The index is its hardness.
 const LAYERS := [
-	{"depth": 8.0, "color": Color(0.50, 0.33, 0.20)},
-	{"depth": 18.0, "color": Color(0.66, 0.38, 0.22)},
-	{"depth": 28.0, "color": Color(0.46, 0.47, 0.52)},
-	{"depth": 38.5, "color": Color(0.24, 0.22, 0.32)},
+	{"depth": 8.0, "color": Color(1.0, 0.98, 0.94)},
+	{"depth": 18.0, "color": Color(1.0, 0.68, 0.46)},
+	{"depth": 28.0, "color": Color(0.66, 0.76, 0.92)},
+	{"depth": 38.5, "color": Color(0.46, 0.7, 0.56)},
 ]
 const BEDROCK := 99
+
+## Loose pieces that stick out of the surface: which ones, and in which colours, per layer.
+const LOOSE_KINDS := [
+	["can", "bag", "box", "plank", "can", "sheet", "bag"],
+	["pipe", "sheet", "can", "sheet", "plank", "pipe", "tyre"],
+	["tyre", "pipe", "sheet", "box", "pipe", "tyre", "sheet"],
+	["box", "sheet", "pipe", "box", "can", "sheet", "pipe"],
+]
+const LOOSE_COLORS := [
+	[Color(0.85, 0.25, 0.2), Color(0.9, 0.88, 0.82), Color(0.2, 0.4, 0.7), Color(0.72, 0.55, 0.36), Color(0.3, 0.6, 0.32), Color(0.95, 0.75, 0.2)],
+	[Color(0.62, 0.33, 0.18), Color(0.75, 0.46, 0.25), Color(0.5, 0.5, 0.52), Color(0.45, 0.26, 0.17), Color(0.7, 0.68, 0.64)],
+	[Color(0.62, 0.66, 0.72), Color(0.25, 0.42, 0.66), Color(0.7, 0.2, 0.18), Color(0.4, 0.43, 0.48), Color(0.85, 0.87, 0.9)],
+	[Color(0.16, 0.5, 0.3), Color(0.2, 0.2, 0.23), Color(0.85, 0.5, 0.25), Color(0.8, 0.78, 0.68), Color(0.12, 0.36, 0.26)],
+]
+## One loose piece for this many cells of the surface.
+const LOOSE_SPACING := 5
 
 const CORNERS: Array[Vector3i] = [
 	Vector3i(0, 0, 0), Vector3i(1, 0, 0), Vector3i(0, 1, 0), Vector3i(1, 1, 0),
@@ -35,35 +51,33 @@ var _dirty := {}
 ## Finished meshes that wait until all chunks of the same cut are ready.
 var _pending := {}
 var _material := StandardMaterial3D.new()
+var _loose_material := StandardMaterial3D.new()
+
+static var _loose_meshes := {}
 
 
 func _ready() -> void:
-	var noise := FastNoiseLite.new()
-	noise.frequency = 0.022
-	noise.fractal_octaves = 6
-	noise.fractal_gain = 0.65
-	var ramp := Gradient.new()
-	ramp.set_color(0, Color(0.45, 0.45, 0.45))
-	ramp.set_color(1, Color(1.0, 1.0, 1.0))
-	var texture := NoiseTexture2D.new()
-	texture.noise = noise
-	texture.seamless = true
-	texture.width = 512
-	texture.height = 512
-	texture.color_ramp = ramp
-	_material.albedo_texture = texture
+	_material.albedo_texture = preload("res://textures/junk.jpg")
+	_material.normal_enabled = true
+	_material.normal_texture = preload("res://textures/junk_normal.png")
 	_material.vertex_color_use_as_albedo = true
 	_material.vertex_color_is_srgb = true
 	_material.uv1_triplanar = true
+	_material.uv1_triplanar_sharpness = 4.0
 	_material.uv1_world_triplanar = true
-	_material.uv1_scale = Vector3.ONE * 0.35
-	_material.roughness = 0.95
+	_material.uv1_scale = Vector3.ONE * 0.3
+	_material.roughness = 0.7
+	_loose_material.vertex_color_use_as_albedo = true
+	_loose_material.vertex_color_is_srgb = true
+	_loose_material.roughness = 0.6
 	_fill()
 	rebuild(1000)
 
 
-## Removes a ball of earth, except for parts that are harder than the tool.
-func dig(center: Vector3, radius: float, power: int) -> void:
+## Removes a ball of scrap, except for parts that are harder than the tool.
+## Returns how much came loose from each layer.
+func dig(center: Vector3, radius: float, power: int) -> PackedInt32Array:
+	var gained := PackedInt32Array([0, 0, 0, 0])
 	rebuild(1000)
 	var local := (center - ORIGIN) / VOXEL
 	var reach := radius / VOXEL + 1.0
@@ -77,12 +91,16 @@ func dig(center: Vector3, radius: float, power: int) -> void:
 				var value := (Vector3(x, y, z) - local).length() - radius / VOXEL
 				if value >= _density[index]:
 					continue
-				if hardness_at(ORIGIN + Vector3(x, y, z) * VOXEL) > power:
+				var hardness := hardness_at(ORIGIN + Vector3(x, y, z) * VOXEL)
+				if hardness > power:
 					continue
+				if _density[index] > 0.0 and value <= 0.0:
+					gained[hardness] += 1
 				_density[index] = value
 				changed = true
 	if changed:
 		_mark(from, to)
+	return gained
 
 
 func is_open(point: Vector3) -> bool:
@@ -126,14 +144,20 @@ static func hardness_at(point: Vector3) -> int:
 	return BEDROCK
 
 
+## Height of the untouched heap above the yard.
+static func height_at(x: float, z: float) -> float:
+	var half := -ORIGIN.x - BORDER
+	var inside := smoothstep(0.0, 6.0, half - maxf(absf(x), absf(z)))
+	var bumps := 1.5 + 0.9 * sin(x * 0.55 + 1.0) * cos(z * 0.42) + 0.5 * sin(x * 1.3 + z * 0.9)
+	return 0.06 + inside * maxf(bumps, 0.2)
+
+
 static func color_at(point: Vector3) -> Color:
-	if point.y > -0.3:
-		return Color(0.42, 0.62, 0.28)
 	var depth := -point.y + _wave(point)
 	for layer: Dictionary in LAYERS:
 		if depth < layer.depth:
 			return layer.color
-	return Color(0.12, 0.11, 0.15)
+	return Color(0.3, 0.28, 0.3)
 
 
 static func _wave(point: Vector3) -> float:
@@ -144,11 +168,11 @@ func _fill() -> void:
 	_density.resize(POINTS.x * POINTS.y * POINTS.z)
 	for z in POINTS.z:
 		for x in POINTS.x:
-			var height := 0.08 * sin(x * 0.5) + 0.08 * sin(z * 0.37)
+			var height := height_at(ORIGIN.x + x * VOXEL, ORIGIN.z + z * VOXEL)
 			for y in POINTS.y:
 				_density[x + y * ROW + z * SLAB] = clampf((height - ORIGIN.y) / VOXEL - y, -2.0, 2.0)
 	var top := int(-ORIGIN.y / VOXEL)
-	_mark(Vector3i(0, top - 1, 0), Vector3i(POINTS.x - 1, top + 1, POINTS.z - 1))
+	_mark(Vector3i(0, top - 1, 0), Vector3i(POINTS.x - 1, top + 8, POINTS.z - 1))
 
 
 func _mark(from: Vector3i, to: Vector3i) -> void:
@@ -168,6 +192,7 @@ func _build_chunk(key: Vector3i) -> Array:
 	var vertices := PackedVector3Array()
 	var normals := PackedVector3Array()
 	var colors := PackedColorArray()
+	var loose := {}
 	var lookup := PackedInt32Array()
 	lookup.resize(size.x * size.y * size.z)
 	lookup.fill(-1)
@@ -208,6 +233,9 @@ func _build_chunk(key: Vector3i) -> Array:
 					values[4] + values[5] + values[6] + values[7] - values[0] - values[1] - values[2] - values[3]
 				).normalized())
 				colors.append(color_at(point))
+				var cell := start + Vector3i(x, y, z)
+				if cell.x >= base.x and cell.y >= base.y and cell.z >= base.z:
+					_add_loose(loose, cell, point)
 
 	# One quad for every grid edge that the surface crosses.
 	var indices := PackedInt32Array()
@@ -225,7 +253,68 @@ func _build_chunk(key: Vector3i) -> Array:
 					_quad(indices, lookup, cell, strides[2], strides[0], solid)
 				if solid != (_density[i + steps[2]] > 0.0) and x > 0 and y > 0:
 					_quad(indices, lookup, cell, strides[0], strides[1], solid)
-	return [vertices, normals, colors, indices]
+	return [vertices, normals, colors, indices, loose]
+
+
+## Decides from the coordinates alone whether a loose piece lies here, so that
+## the same piece comes back whenever the chunk is rebuilt.
+func _add_loose(loose: Dictionary, cell: Vector3i, point: Vector3) -> void:
+	var dice := hash(cell)
+	if dice % LOOSE_SPACING != 0:
+		return
+	var layer := 0
+	while layer < LAYERS.size() - 1 and -point.y + _wave(point) >= LAYERS[layer].depth:
+		layer += 1
+	var random := RandomNumberGenerator.new()
+	random.seed = dice
+	var turn := Basis.from_euler(Vector3(random.randf(), random.randf(), random.randf()) * TAU)
+	var look := loose_piece(layer, dice)
+	var kind: String = look[0]
+	if not loose.has(kind):
+		loose[kind] = []
+	loose[kind].append([Transform3D(turn.scaled(Vector3.ONE * random.randf_range(0.75, 1.35)), point), look[1]])
+
+
+## Kind and colour of a random piece from a layer.
+static func loose_piece(layer: int, dice: int) -> Array:
+	var random := RandomNumberGenerator.new()
+	random.seed = dice + 1
+	var kinds: Array = LOOSE_KINDS[layer]
+	var kind: String = kinds[random.randi() % kinds.size()]
+	var color: Color = LOOSE_COLORS[layer][random.randi() % LOOSE_COLORS[layer].size()]
+	if kind == "tyre":
+		color = Color(0.13, 0.13, 0.14)
+	elif kind == "bag":
+		color = [Color(0.14, 0.14, 0.17), Color(0.2, 0.33, 0.6), Color(0.85, 0.85, 0.82)][random.randi() % 3]
+	return [kind, color]
+
+
+static func loose_mesh(kind: String) -> Mesh:
+	if not _loose_meshes.has(kind):
+		var shape := LowPoly.new()
+		match kind:
+			"can":
+				shape.cylinder(0.075, 0.075, 0.2, Vector3.ZERO, Color.WHITE, Vector3.ZERO, 8)
+				shape.cylinder(0.066, 0.066, 0.212, Vector3.ZERO, Color(0.75, 0.75, 0.75), Vector3.ZERO, 8)
+			"bag":
+				shape.cylinder(0.2, 0.26, 0.2, Vector3.DOWN * 0.1, Color.WHITE, Vector3.ZERO, 7)
+				shape.cylinder(0.26, 0.05, 0.24, Vector3.UP * 0.12, Color.WHITE, Vector3.ZERO, 7)
+				shape.cylinder(0.04, 0.1, 0.12, Vector3.UP * 0.28, Color(0.8, 0.8, 0.8), Vector3.ZERO, 7)
+			"box":
+				shape.box(Vector3(0.38, 0.26, 0.3), Vector3.ZERO, Color.WHITE)
+				shape.box(Vector3(0.385, 0.265, 0.06), Vector3.ZERO, Color(0.7, 0.7, 0.7))
+			"plank":
+				shape.box(Vector3(0.12, 0.04, 0.95), Vector3.ZERO, Color(0.95, 0.85, 0.7))
+			"pipe":
+				shape.cylinder(0.04, 0.04, 0.9, Vector3.ZERO, Color.WHITE, Vector3.ZERO, 8)
+				shape.cylinder(0.055, 0.055, 0.08, Vector3.UP * 0.4, Color(0.75, 0.75, 0.75), Vector3.ZERO, 8)
+			"sheet":
+				for i in 5:
+					shape.box(Vector3(0.12, 0.025, 0.5), Vector3(-0.24 + i * 0.12, 0.02 * (i % 2), 0.0), Color.WHITE if i % 2 == 0 else Color(0.8, 0.8, 0.8))
+			"tyre":
+				shape.ring(0.15, 0.33, Vector3.ZERO, Color.WHITE)
+		_loose_meshes[kind] = shape.bake().mesh
+	return _loose_meshes[kind]
 
 
 func _crossing(values: PackedFloat32Array) -> Vector3:
@@ -252,7 +341,7 @@ func _quad(indices: PackedInt32Array, lookup: PackedInt32Array, cell: int, u: in
 
 
 func _show_chunk(key: Vector3i, vertices: PackedVector3Array, normals: PackedVector3Array,
-		colors: PackedColorArray, indices: PackedInt32Array) -> void:
+		colors: PackedColorArray, indices: PackedInt32Array, loose: Dictionary) -> void:
 	if not _chunks.has(key):
 		if indices.is_empty():
 			return
@@ -264,10 +353,11 @@ func _show_chunk(key: Vector3i, vertices: PackedVector3Array, normals: PackedVec
 		body.add_child(visual)
 		body.add_child(shape)
 		add_child(body)
-		_chunks[key] = [visual, shape]
+		_chunks[key] = [visual, shape, {}]
 	var visual: MeshInstance3D = _chunks[key][0]
 	var shape: CollisionShape3D = _chunks[key][1]
 	shape.disabled = indices.is_empty()
+	_show_loose(visual.get_parent(), _chunks[key][2], loose)
 	if indices.is_empty():
 		visual.mesh = null
 		return
@@ -285,3 +375,24 @@ func _show_chunk(key: Vector3i, vertices: PackedVector3Array, normals: PackedVec
 	for i in indices.size():
 		faces[i] = vertices[indices[i]]
 	(shape.shape as ConcavePolygonShape3D).set_faces(faces)
+
+
+func _show_loose(body: Node, groups: Dictionary, loose: Dictionary) -> void:
+	for kind: String in groups:
+		groups[kind].visible = loose.has(kind)
+	for kind: String in loose:
+		if not groups.has(kind):
+			var group := MultiMeshInstance3D.new()
+			group.material_override = _loose_material
+			group.multimesh = MultiMesh.new()
+			group.multimesh.transform_format = MultiMesh.TRANSFORM_3D
+			group.multimesh.use_colors = true
+			group.multimesh.mesh = loose_mesh(kind)
+			body.add_child(group)
+			groups[kind] = group
+		var pieces: Array = loose[kind]
+		var target: MultiMesh = groups[kind].multimesh
+		target.instance_count = pieces.size()
+		for i in pieces.size():
+			target.set_instance_transform(i, pieces[i][0])
+			target.set_instance_color(i, pieces[i][1])

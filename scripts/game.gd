@@ -10,6 +10,12 @@ const MACHINE_PICKUP_RANGE := 3.4
 const SHOP_RANGE := 3.2
 const MACHINE_RANGE := 3.0
 const WINCH_TIME := 1.2
+## Kilos of scrap in one point of the heap. The vehicle crushes a part of it.
+const KILOS := 0.2
+const DRILL_KILOS := 0.1
+## The vehicle picks up at least from this far away.
+const MACHINE_PULL := 4.0
+const FIND_PULL_SPEED := 7.0
 
 var state := State.TITLE
 var money := 0
@@ -17,20 +23,25 @@ var earned := 0
 var time := 0.0
 var owned := {}
 var carried: Array[String] = []
+## Kilos of loose scrap from each layer.
+var scrap: Array[float] = [0.0, 0.0, 0.0, 0.0]
 var finds: Array[Find] = []
 var won := false
 var driving := false
 var terrain: Terrain
 var player: Player
 var machine: Machine
+var loose := LooseScrap.new()
 var view := View.new()
 var hud := Hud.new()
 
 var _surroundings := Surroundings.new()
 var _dust := CPUParticles3D.new()
+var _stream := CPUParticles3D.new()
 var _winch := 0.0
 var _beep_wait := 0.0
 var _hint_wait := 0.0
+var _scrap_streak := 0.0
 var _was_captured := false
 
 
@@ -38,13 +49,17 @@ func _ready() -> void:
 	add_child(_surroundings)
 	add_child(view)
 	add_child(hud)
+	add_child(loose)
 	_build_dust()
+	_build_stream()
 	player = Player.new(view)
 	player.dig_requested.connect(_on_dig)
 	add_child(player)
 	hud.start_pressed.connect(start)
 	hud.resume_pressed.connect(resume)
-	hud.buy_pressed.connect(buy)
+	hud.shop.buy_pressed.connect(buy)
+	hud.shop.sell_pressed.connect(sell_all)
+	hud.shop.close_pressed.connect(resume)
 	_reset()
 	hud.show_title()
 
@@ -56,7 +71,8 @@ func _process(delta: float) -> void:
 			DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
 	terrain.rebuild(2)
 	if state != State.PLAYING:
-		if Input.is_action_just_pressed("pause") and state != State.TITLE:
+		var leave_shop := state == State.SHOP and Input.is_action_just_pressed("use")
+		if leave_shop or (Input.is_action_just_pressed("pause") and state != State.TITLE):
 			resume()
 		return
 	# Browsers release the mouse on Esc without telling the game about the key.
@@ -67,6 +83,7 @@ func _process(delta: float) -> void:
 	_was_captured = captured
 	time += delta
 	_hint_wait -= delta
+	_attract(delta)
 	_collect()
 	_use(delta)
 	var here := position_now()
@@ -74,7 +91,7 @@ func _process(delta: float) -> void:
 	var brightness := 5.5 if owned.has("UP_LAMP") else 3.0
 	view.lamp.light_energy = brightness * clampf(-here.y / 2.5, 0.0, 1.0)
 	var strength := _detect(here, delta)
-	hud.update_status(money, carried.size(), Shop.capacity(owned), -here.y + 0.85, strength)
+	hud.update_status(self, -here.y + 0.85, strength)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -108,29 +125,56 @@ func pause() -> void:
 
 
 func open_shop() -> void:
+	_stop(State.SHOP)
+	hud.show_shop(self)
+
+
+func sell_all() -> void:
+	var sum := load_value()
+	if sum == 0:
+		return
+	money += sum
+	earned += sum
+	carried.clear()
+	scrap.fill(0.0)
+	Sfx.play("sell")
+	hud.shop.refresh(self)
+	hud.shop.say("SAY_SOLD", sum)
+
+
+## What everything carried is worth.
+func load_value() -> int:
 	var sum := 0
 	for key in carried:
 		sum += Find.TYPES[key].value
-	carried.clear()
-	money += sum
-	earned += sum
-	if sum > 0:
-		hud.toast(tr("SOLD") % sum)
-		Sfx.play("sell")
-	_stop(State.SHOP)
-	hud.show_shop(money, owned)
+	for layer in scrap.size():
+		sum += Shop.scrap_value(layer, scrap[layer])
+	return sum
+
+
+func scrap_kilos() -> float:
+	var sum := 0.0
+	for kilos in scrap:
+		sum += kilos
+	return sum
 
 
 func buy(key: String) -> bool:
 	var price := Shop.price(key, owned)
-	if price < 0 or price > money:
+	if price < 0:
+		hud.shop.say("SAY_OWNED" if Shop.is_sold_out(key, owned) else "SAY_LOCKED")
+		return false
+	if price > money:
+		hud.shop.say("SAY_POOR", price - money)
+		Sfx.play("hard")
 		return false
 	money -= price
 	owned[key] = owned.get(key, 0) + 1
 	Sfx.play("buy")
 	_apply_upgrades()
-	if state == State.SHOP:
-		hud.show_shop(money, owned)
+	hud.shop.refresh(self)
+	hud.shop.celebrate(key)
+	hud.shop.say("SAY_BOUGHT")
 	return true
 
 
@@ -160,6 +204,8 @@ func winch_up() -> void:
 	else:
 		player.global_position = START
 		player.velocity = Vector3.ZERO
+		if load_value() > 0:
+			view.aim(PI, 0.0)
 
 
 func position_now() -> Vector3:
@@ -176,12 +222,15 @@ func _reset() -> void:
 		machine = null
 	terrain = Terrain.new()
 	add_child(terrain)
+	loose.terrain = terrain
+	loose.clear()
 	finds = Find.scatter(self)
 	money = 0
 	earned = 0
 	time = 0.0
 	owned = {}
 	carried.clear()
+	scrap.fill(0.0)
 	won = false
 	driving = false
 	player.global_position = START
@@ -195,6 +244,8 @@ func _reset() -> void:
 func _stop(new_state: State) -> void:
 	state = new_state
 	view.enabled = false
+	_stream.emitting = false
+	Sfx.suction(false)
 	player.active = false
 	if machine:
 		machine.driven = false
@@ -219,24 +270,66 @@ func _apply_upgrades() -> void:
 
 func _on_dig(point: Vector3) -> void:
 	var tool := Shop.hand_tool(owned)
-	_cut(point, tool.radius, tool.power, "dig")
+	_cut(point, tool.radius, tool.power, KILOS, "dig")
 
 
 func _on_drill(point: Vector3) -> void:
-	_cut(point, Machine.DRILL_RADIUS, Shop.drill_power(owned), "drill")
+	_cut(point, Machine.DRILL_RADIUS, Shop.drill_power(owned), DRILL_KILOS, "drill")
 
 
-func _cut(point: Vector3, radius: float, power: int, sound: String) -> void:
-	terrain.dig(point, radius, power)
+func _cut(point: Vector3, radius: float, power: int, kilos: float, sound: String) -> void:
+	var broken: Array[float] = []
+	for count in terrain.dig(point, radius, power):
+		broken.append(count * kilos)
+	loose.spill(point, position_now() + Vector3.UP, broken)
 	var hardness := Terrain.hardness_at(point)
 	_dust.global_position = point
-	_dust.color = Terrain.color_at(point)
+	_dust.color = Terrain.color_at(point).darkened(0.15)
 	_dust.restart()
 	var stuck := hardness > power
 	Sfx.play("hard" if stuck else sound)
 	if stuck and _hint_wait <= 0.0:
 		_hint_wait = 3.0
 		hud.toast(tr("BEDROCK" if hardness == Terrain.BEDROCK else "TOO_HARD"))
+
+
+## Moves loose scrap and finds towards the player, the magnet or the vacuum.
+func _attract(delta: float) -> void:
+	var pull := LooseScrap.Pull.new()
+	pull.target = position_now() + Vector3.DOWN * 0.2
+	pull.magnet = maxf(Shop.magnet_range(owned), MACHINE_PULL if driving else 0.0)
+	pull.speed = Shop.pull_speed(owned)
+	pull.direction = view.direction()
+	var sucking := owned.has("UP_VACUUM") and Input.is_action_pressed("suck")
+	if sucking:
+		pull.vacuum = Shop.vacuum_range(owned)
+	player.show_vacuum(owned.has("UP_VACUUM"), sucking)
+	_stream.emitting = sucking
+	Sfx.suction(sucking)
+
+	var space := Shop.scrap_capacity(owned) - scrap_kilos()
+	var caught := loose.advance(delta, pull, space)
+	_scrap_streak = maxf(_scrap_streak - delta * 1.5, 0.0)
+	var sum := 0.0
+	for layer in scrap.size():
+		scrap[layer] += caught[layer]
+		sum += caught[layer]
+	if sum > 0.0:
+		# Rises while more and more comes in.
+		_scrap_streak = minf(_scrap_streak + 0.12, 1.0)
+		Sfx.play("scrap", 0.8 + _scrap_streak)
+	elif space <= 0.01 and _hint_wait <= 0.0 and loose.pieces.any(func(piece: LooseScrap.Piece) -> bool:
+			return pull.attracts(piece.position)):
+		_hint_wait = 8.0
+		hud.toast(tr("SCRAP_FULL"))
+
+	if carried.size() >= Shop.capacity(owned) or not (sucking or owned.has("UP_MAGNET")):
+		return
+	for find in finds:
+		if find.type != Find.GOAL and pull.attracts(find.position) and terrain.is_open(find.position):
+			var next := find.position.move_toward(pull.target, FIND_PULL_SPEED * delta)
+			if terrain.is_open(next):
+				find.position = next
 
 
 func _collect() -> void:
@@ -247,7 +340,7 @@ func _collect() -> void:
 		if find.position.distance_to(here) > reach or not terrain.is_open(find.position):
 			continue
 		# The final treasure always fits.
-		if carried.size() >= Shop.capacity(owned) and find.type != "SARCOPHAGUS":
+		if carried.size() >= Shop.capacity(owned) and find.type != Find.GOAL:
 			if _hint_wait <= 0.0:
 				_hint_wait = 4.0
 				hud.toast(tr("PACK_FULL"))
@@ -255,9 +348,12 @@ func _collect() -> void:
 		carried.append(find.type)
 		finds.remove_at(i)
 		find.queue_free()
-		hud.toast(tr("FOUND") % [tr(find.type), find.value])
+		var news := tr("FOUND") % [tr("RARITY_%d" % find.rarity), tr(find.type), find.value]
+		if find.rarity == Find.Rarity.SPECIAL and Album.add(find.type):
+			news = tr("FOUND_NEW") % [tr(find.type), find.value]
+		hud.toast(news, Find.RARITY_COLORS[find.rarity])
 		Sfx.play("treasure" if find.treasure else "pickup")
-		if find.type == "SARCOPHAGUS":
+		if find.type == Find.GOAL:
 			_win()
 			return
 
@@ -312,11 +408,15 @@ func _detect(here: Vector3, delta: float) -> float:
 
 func _build_dust() -> void:
 	var crumb := BoxMesh.new()
-	crumb.size = Vector3.ONE * 0.06
+	crumb.size = Vector3(0.09, 0.03, 0.07)
 	var look := StandardMaterial3D.new()
 	look.vertex_color_use_as_albedo = true
 	look.vertex_color_is_srgb = true
 	crumb.material = look
+	var shades := Gradient.new()
+	shades.colors = PackedColorArray([Color(0.9, 0.35, 0.3), Color(0.4, 0.55, 0.85), Color(0.95, 0.92, 0.85), Color(0.5, 0.42, 0.34)])
+	shades.offsets = PackedFloat32Array([0.0, 0.3, 0.6, 1.0])
+	_dust.color_initial_ramp = shades
 	_dust.mesh = crumb
 	_dust.emitting = false
 	_dust.one_shot = true
@@ -329,3 +429,28 @@ func _build_dust() -> void:
 	_dust.initial_velocity_max = 4.0
 	_dust.gravity = Vector3.DOWN * 12.0
 	add_child(_dust)
+
+
+## Dust that flies into the nozzle while the vacuum is running.
+func _build_stream() -> void:
+	var speck := BoxMesh.new()
+	speck.size = Vector3(0.022, 0.022, 0.3)
+	var look := StandardMaterial3D.new()
+	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	look.albedo_color = Color(0.95, 0.93, 0.85, 0.55)
+	speck.material = look
+	_stream.mesh = speck
+	_stream.emitting = false
+	_stream.local_coords = true
+	_stream.amount = 34
+	_stream.lifetime = 0.42
+	_stream.emission_shape = CPUParticles3D.EMISSION_SHAPE_SPHERE
+	_stream.emission_sphere_radius = 1.1
+	_stream.position = Vector3(-0.3, -0.25, -5.0)
+	_stream.direction = Vector3.BACK
+	_stream.spread = 3.0
+	_stream.gravity = Vector3.ZERO
+	_stream.initial_velocity_min = 9.0
+	_stream.initial_velocity_max = 11.0
+	view.camera.add_child(_stream)

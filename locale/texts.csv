@@ -1,55 +1,94 @@
 keys,de,en
-TITLE,SCHATZGRÄBER,TREASURE DIGGER
-SUBTITLE,"Ganz unten liegt der goldene Sarkophag. Grab dich hin.","The golden sarcophagus lies at the very bottom. Dig your way down."
+TITLE,SCHROTTGRÄBER,SCRAP DIGGER
+SUBTITLE,Ganz unten im Schrottberg liegt ein Auto aus Gold. Grab dich hin.,A car made of gold lies at the very bottom of the scrap heap. Dig your way down.
 START,Spielen,Play
 QUIT,Beenden,Quit
 RESUME,Weiter,Resume
 RESTART,Neu anfangen,Start over
 PAUSED,Pause,Paused
-HELP,"WASD: laufen   Maus: umsehen   Linke Maustaste halten: graben   Leertaste: springen
-E: benutzen, ein- und aussteigen   F halten: mit der Seilwinde nach oben   Esc: Pause","WASD: move   Mouse: look   Hold left mouse button: dig   Space: jump
-E: use, enter and leave   Hold F: winch back to the surface   Esc: pause"
+HELP,"WASD: laufen   Maus: umsehen   Linke Maustaste: graben   Rechte Maustaste oder Q: saugen
+Leertaste: springen   E: benutzen, ein- und aussteigen   F halten: mit der Seilwinde nach oben   Esc: Pause","WASD: move   Mouse: look   Left mouse button: dig   Right mouse button or Q: vacuum
+Space: jump   E: use, enter and leave   Hold F: winch back to the surface   Esc: pause"
 MONEY,%d €,%d €
-PACK,Rucksack %d / %d,Backpack %d / %d
+PACK,Funde %d / %d,Finds %d / %d
 DEPTH,Tiefe %d m,Depth %d m
-DETECTOR,Schatz-Detektor,Treasure detector
+DETECTOR,Detektor,Detector
 TOO_HARD,Zu hart. Du brauchst besseres Werkzeug.,Too hard. You need a better tool.
 BEDROCK,Hier kannst du nicht graben.,You cannot dig here.
-PACK_FULL,Rucksack voll. Verkaufe deine Funde oben am Laden.,Backpack full. Sell your finds at the shop above.
-FOUND,Gefunden: %s (%d €),Found: %s (%d €)
-SOLD,Verkauft für %d €,Sold for %d €
+PACK_FULL,Rucksack voll. Verkaufe deine Funde bei Kurt.,Backpack full. Sell your finds to Kurt.
+FOUND,%s: %s (%d €),%s: %s (%d €)
 USE_SHOP,E: verkaufen und einkaufen,E: sell and buy
 USE_MACHINE,E: einsteigen,E: get in
 MACHINE_HELP,"W/S: fahren   Maus: lenken   Linke Maustaste: bohren   E: aussteigen   F halten: nach oben","W/S: drive   Mouse: steer   Left mouse button: drill   E: get out   Hold F: to the surface"
 WINCH,Seilwinde zieht dich hoch …,The winch pulls you up …
-SHOP,Laden,Shop
 CLOSE,Weitergraben,Keep digging
-OWNED,gekauft,owned
-WON,Du hast den goldenen Sarkophag gefunden!,You found the golden sarcophagus!
+OWNED,Gekauft,Owned
+WON,Du hast das Auto aus Gold gefunden!,You found the car made of gold!
 WON_TEXT,Spielzeit %s   Verdient %d €,Time %s   Earned %d €
 KEEP_GOING,Weiterspielen,Keep playing
-UP_SHOVEL,Breite Schaufel,Wide shovel
+UP_SHOVEL,Schaufel,Wide shovel
 UP_SHOVEL_D,Gräbt größere Löcher,Digs bigger holes
 UP_HAMMER,Presslufthammer,Jackhammer
-UP_HAMMER_D,"Gräbt schnell und kommt durch Lehm","Digs fast and gets through clay"
-UP_PACK,Größerer Rucksack,Bigger backpack
-UP_PACK_D,+6 Plätze,+6 slots
+UP_HAMMER_D,"Gräbt schnell, kommt durch Rostblech","Digs fast, gets through rusty metal"
+UP_PACK,Rucksack,Backpack
+UP_PACK_D,+6 Funde und +40 kg Schrott,+6 finds and +40 kg of scrap
 UP_LAMP,Starke Lampe,Strong lamp
 UP_LAMP_D,Leuchtet weiter und heller,Shines further and brighter
-UP_DETECTOR,Besserer Detektor,Better detector
-UP_DETECTOR_D,Spürt Schätze aus größerer Entfernung auf,Senses treasures from further away
+UP_DETECTOR,Detektor,Detector
+UP_DETECTOR_D,Spürt Seltenes von weiter weg auf,Senses rare finds from further away
 UP_MACHINE,Bohrfahrzeug,Drill vehicle
-UP_MACHINE_D,"Fahrbar, bohrt durch Fels und trägt 20 Funde mehr","Drivable, drills through rock and carries 20 more finds"
-UP_DRILL,Diamantbohrkopf,Diamond drill head
-UP_DRILL_D,Das Bohrfahrzeug kommt durch Basalt,The drill vehicle gets through basalt
-COAL,Kohle,Coal
-COPPER,Kupfer,Copper
-SILVER,Silber,Silver
-GOLD,Gold,Gold
-EMERALD,Smaragd,Emerald
-RUBY,Rubin,Ruby
-COINS,Münztopf,Pot of coins
-SKULL,Dino-Schädel,Dinosaur skull
-MASK,Goldmaske,Golden mask
-CROWN,Kristallkrone,Crystal crown
-SARCOPHAGUS,Goldener Sarkophag,Golden sarcophagus
+UP_MACHINE_D,"Zum Selberfahren: bohrt durch Altmetall, trägt 20 Funde und 240 kg mehr","Drive it yourself: drills through scrap metal, carries 20 more finds and 240 kg"
+UP_DRILL,Diamantbohrer,Diamond drill
+UP_DRILL_D,Bohrt durch Elektroschrott,Drills through electronic scrap
+CANS,Pfanddosen,Cans
+TYRE,Autoreifen,Car tyre
+BATTERY,Autobatterie,Car battery
+ENGINE,Motorblock,Engine block
+COMPUTER,Alter Computer,Old computer
+COPPER,Kupferrolle,Copper coil
+RADIO,Kofferradio,Boombox
+JUKEBOX,Jukebox,Jukebox
+ARCADE,Spielautomat,Arcade machine
+SAFE,Tresor,Safe
+DUCK,Goldene Ente,Golden duck
+GNOME,Gartenzwerg,Garden gnome
+ROBOT,Blechroboter,Tin robot
+DISCO,Discokugel,Disco ball
+TROPHY,Meisterpokal,Champion cup
+GUITAR,E-Gitarre,Electric guitar
+UFO,Mini-UFO,Mini UFO
+GOLDCAR,Goldauto,Gold car
+RARITY_0,Gewöhnlich,Common
+RARITY_1,Brauchbar,Useful
+RARITY_2,Selten,Rare
+RARITY_3,Sehr selten,Very rare
+RARITY_4,Sammlerstück,Collectible
+SCRAP_0,Hausmüll,Household junk
+SCRAP_1,Rostblech,Rusty sheet metal
+SCRAP_2,Altmetall,Scrap metal
+SCRAP_3,Elektroschrott,Electronic scrap
+KILOS,%d kg %s,%d kg %s
+ALBUM,"Sammlung
+%d / %d","Collection
+%d / %d"
+SHOP_NAME,SCHROTT-KURT,SCRAP KURT
+SELL_TITLE,Verkaufen,Sell
+SELL_ALL,Alles verkaufen,Sell everything
+SELL_EMPTY,Du hast nichts dabei. Grab Schrott aus und bring ihn her!,You are not carrying anything. Dig up some scrap and bring it here!
+SUM,Zusammen %d €,Total %d €
+NEEDS,Braucht %s,Needs %s
+SAY_HELLO,Moin! Ohne Schrott kein Geld. Ab in den Haufen!,Hello! No scrap means no money. Off to the heap!
+SAY_SELL,"Na, was hast du mir Schönes ausgegraben?","Well, what have you dug up for me?"
+SAY_SOLD,Prima Ware! Hier sind %d € für dich.,Fine goods! Here is %d € for you.
+SAY_BOUGHT,"Gute Wahl, damit kommst du weiter!","Good choice, that will get you further!"
+SAY_POOR,Dafür fehlen dir noch %d €.,You are still %d € short.
+SAY_LOCKED,"Eins nach dem anderen, das geht noch nicht.","One thing at a time, not yet."
+SAY_OWNED,Das hast du doch schon.,You already have that.
+SCRAP,Schrott %d / %d kg,Scrap %d / %d kg
+SCRAP_FULL,Schrottsack voll. Verkaufe ihn bei Kurt.,Scrap bag full. Sell it to Kurt.
+FOUND_NEW,Neu in deiner Sammlung: %s (%d €),New in your collection: %s (%d €)
+UP_MAGNET,Magnet,Magnet
+UP_MAGNET_D,"Schrott und Funde fliegen dir zu, jede Stufe von weiter weg","Scrap and finds fly to you, further with every level"
+UP_VACUUM,Müllsauger,Scrap vacuum
+UP_VACUUM_D,"Rechte Maustaste oder Q: saugt alles vor dir ein","Right mouse button or Q: sucks in everything ahead"
+LEVEL,Stufe %d: %d €,Level %d: %d €

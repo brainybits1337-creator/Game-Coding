@@ -1,7 +1,7 @@
-# Schatzgräber
+# Schrottgräber
 
 Ein 3D-Grabspiel für Steam, gebaut mit [Godot 4.8](https://godotengine.org/download/).
-Du gräbst dich mit Schaufel, Presslufthammer und Bohrfahrzeug in die Tiefe, verkaufst deine Funde und suchst den goldenen Sarkophag.
+Du gräbst dich mit Schaufel, Presslufthammer und Bohrfahrzeug in einen riesigen Schrottberg, sammelst Müll und Funde ein, verkaufst alles bei Schrott-Kurt und suchst das Auto aus Gold.
 
 ## Starten
 
@@ -12,13 +12,18 @@ Du gräbst dich mit Schaufel, Presslufthammer und Bohrfahrzeug in die Tiefe, ver
 
 | Datei | Aufgabe |
 |---|---|
-| `scripts/game.gd` | Spielablauf, Funde einsammeln, Laden, Bohrfahrzeug |
-| `scripts/terrain.gd` | Verformbare Erde und Gesteinsschichten |
-| `scripts/find.gd` | Alle Funde mit Wert, Tiefe und Aussehen |
-| `scripts/shop.gd` | Preise und Wirkung aller Käufe |
+| `scripts/game.gd` | Spielablauf, Einsammeln, Verkaufen, Bohrfahrzeug |
+| `scripts/terrain.gd` | Verformbarer Schrottberg und seine Schichten |
+| `scripts/loose_scrap.gd` | Ausgegrabener Schrott, der herumliegt und angezogen wird |
+| `scripts/find.gd` | Alle Funde mit Wert, Tiefe, Seltenheit und Aussehen |
+| `scripts/album.gd` | Sammlung der seltenen Stücke, bleibt über Spiele hinweg erhalten |
+| `scripts/shop.gd` | Preise, Stufen und Wirkung aller Käufe |
+| `scripts/shop_menu.gd`, `scripts/pictures.gd` | Ladenfenster und seine 3D-Bilder |
+| `scripts/shop_building.gd`, `scripts/surroundings.gd` | Laden, Schrottplatz und Licht |
 | `scripts/player.gd`, `scripts/machine.gd` | Laufen und Fahren |
-| `scripts/surroundings.gd` | Wiese, Laden, Licht |
+| `scripts/low_poly.gd`, `scripts/wares.gd` | Baukasten für 3D-Modelle, Modelle der Ladenwaren |
 | `locale/texts.csv` | Alle Texte auf Deutsch und Englisch |
+| `tools/make_textures.py` | Erzeugt die Müll- und Kiestexturen |
 
 ## Automatischer Spieltest
 
@@ -27,7 +32,7 @@ godot --headless --import
 godot --headless --fixed-fps 60 res://tests/playtest.tscn
 ```
 
-Der Test spielt vom ersten Spatenstich bis zum Sarkophag und prüft dabei auch, ob jede Schicht genug Geld für das nächste Werkzeug einbringt.
+Der Test spielt vom ersten Spatenstich bis zum Goldauto. Er prüft auch Magnet, Müllsauger, Verkauf und Sammlung, und ob jede Schicht genug Geld für das nächste Werkzeug einbringt.
 
 ## Browser-Version bauen
 
@@ -38,3 +43,7 @@ python3 tools/package_web.py
 
 Das Ergebnis liegt in `build/web`. Für Mac und Windows gibt es die Exporte `macOS` und `Windows`.
 Der Ordner `build` mit den Unterordnern `web`, `macos` und `windows` muss vorher angelegt sein.
+
+## Fremdes Material
+
+Die Schrift [Lilita One](https://fonts.google.com/specimen/Lilita+One) steht unter der SIL Open Font License, siehe `fonts/lilita_one_license.txt`.

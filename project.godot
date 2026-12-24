@@ -2,7 +2,7 @@ config_version=5
 
 [application]
 
-config/name="Schatzgräber"
+config/name="Schrottgräber"
 config/version="0.1.0"
 run/main_scene="res://scenes/game.tscn"
 config/features=PackedStringArray("4.8", "GL Compatibility")
