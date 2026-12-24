@@ -107,4 +107,5 @@ func _paint(color: Color, roughness: float) -> StandardMaterial3D:
 	material.albedo_color = color
 	material.roughness = roughness
 	material.metallic = 0.2
+	LowPoly.add_grime(material)
 	return material

@@ -166,9 +166,9 @@ func _fill_shelves() -> void:
 	_ware("UP_PACK", Vector3(-1.5, 1.67, 1.4), 0.55, PI + 0.3)
 	_ware("UP_LAMP", Vector3(1.45, 1.45, 1.4), 0.42, PI - 0.3)
 	_ware("UP_LAMP", Vector3(2.2, 1.45, 1.4), 0.42, PI + 0.2)
-	_ware("UP_HAMMER", Vector3(-1.9, 2.5, 1.5), 0.6, PI)
+	_ware("UP_GRINDER", Vector3(-1.9, 2.5, 1.5), 0.6, PI)
 	_ware("UP_DRILL", Vector3(1.9, 2.4, 1.35), 0.42, 0.7)
-	_ware("UP_SHOVEL", Vector3(-0.55, 2.15, 1.65), 0.95, PI)
+	_ware("UP_CLAW", Vector3(-0.55, 2.15, 1.65), 0.95, PI)
 	_ware("UP_DETECTOR", Vector3(0.6, 2.05, 1.45), 0.8, 0.9)
 
 

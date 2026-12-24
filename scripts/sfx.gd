@@ -13,6 +13,7 @@ var _suction := AudioStreamPlayer.new()
 func _ready() -> void:
 	_sounds = {
 		"dig": _tone(520.0, 140.0, 0.15, 0.8, 0.42),
+		"grind": _tone(1900.0, 1500.0, 0.2, 0.7, 0.22),
 		"drill": _tone(75.0, 65.0, 0.18, 0.45, 0.4),
 		"hard": _tone(900.0, 700.0, 0.07, 0.25, 0.25),
 		"beep": _tone(1250.0, 1250.0, 0.05, 0.0, 0.16),

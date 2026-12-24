@@ -10,9 +10,8 @@ const MACHINE_PICKUP_RANGE := 3.4
 const SHOP_RANGE := 3.2
 const MACHINE_RANGE := 3.0
 const WINCH_TIME := 1.2
-## Kilos of scrap in one point of the heap. The vehicle crushes a part of it.
-const KILOS := 0.2
-const DRILL_KILOS := 0.1
+## The vehicle crushes a part of what it drills through.
+const DRILL_SHARE := 0.5
 ## The vehicle picks up at least from this far away.
 const MACHINE_PULL := 4.0
 const FIND_PULL_SPEED := 7.0
@@ -35,8 +34,10 @@ var loose := LooseScrap.new()
 var view := View.new()
 var hud := Hud.new()
 
+var _quality := Quality.new()
 var _surroundings := Surroundings.new()
 var _dust := CPUParticles3D.new()
+var _sparks := CPUParticles3D.new()
 var _stream := CPUParticles3D.new()
 var _winch := 0.0
 var _beep_wait := 0.0
@@ -46,11 +47,13 @@ var _was_captured := false
 
 
 func _ready() -> void:
+	add_child(_quality)
 	add_child(_surroundings)
 	add_child(view)
 	add_child(hud)
 	add_child(loose)
 	_build_dust()
+	_build_sparks()
 	_build_stream()
 	player = Player.new(view)
 	player.dig_requested.connect(_on_dig)
@@ -82,6 +85,7 @@ func _process(delta: float) -> void:
 		return
 	_was_captured = captured
 	time += delta
+	_quality.measure(delta)
 	_hint_wait -= delta
 	_attract(delta)
 	_collect()
@@ -259,7 +263,7 @@ func _capture_mouse() -> void:
 
 func _apply_upgrades() -> void:
 	player.tool_delay = Shop.hand_tool(owned).delay
-	player.use_hammer(owned.has("UP_HAMMER"))
+	player.use_tool("grinder" if owned.has("UP_GRINDER") else "claw" if owned.has("UP_CLAW") else "crowbar")
 	view.lamp.spot_range = 24.0 if owned.has("UP_LAMP") else 13.0
 	if owned.has("UP_MACHINE") and machine == null:
 		machine = Machine.new(view)
@@ -270,22 +274,23 @@ func _apply_upgrades() -> void:
 
 func _on_dig(point: Vector3) -> void:
 	var tool := Shop.hand_tool(owned)
-	_cut(point, tool.radius, tool.power, KILOS, "dig")
+	_cut(point, tool.radius, tool.power, 1.0, "grind" if owned.has("UP_GRINDER") else "dig")
 
 
 func _on_drill(point: Vector3) -> void:
-	_cut(point, Machine.DRILL_RADIUS, Shop.drill_power(owned), DRILL_KILOS, "drill")
+	_cut(point, Machine.DRILL_RADIUS, Shop.drill_power(owned), DRILL_SHARE, "drill")
 
 
-func _cut(point: Vector3, radius: float, power: int, kilos: float, sound: String) -> void:
-	var broken: Array[float] = []
-	for count in terrain.dig(point, radius, power):
-		broken.append(count * kilos)
-	loose.spill(point, position_now() + Vector3.UP, broken)
+func _cut(point: Vector3, radius: float, power: int, share: float, sound: String) -> void:
+	loose.spill(point, position_now() + Vector3.UP, terrain.dig(point, radius, power), share)
 	var hardness := Terrain.hardness_at(point)
 	_dust.global_position = point
 	_dust.color = Terrain.color_at(point).darkened(0.15)
 	_dust.restart()
+	if sound == "grind":
+		_sparks.global_position = point
+		_sparks.look_at(position_now() + Vector3.UP * 1.5)
+		_sparks.restart()
 	var stuck := hardness > power
 	Sfx.play("hard" if stuck else sound)
 	if stuck and _hint_wait <= 0.0:
@@ -429,6 +434,29 @@ func _build_dust() -> void:
 	_dust.initial_velocity_max = 4.0
 	_dust.gravity = Vector3.DOWN * 12.0
 	add_child(_dust)
+
+
+## Sparks of the grinder.
+func _build_sparks() -> void:
+	var spark := BoxMesh.new()
+	spark.size = Vector3(0.012, 0.09, 0.012)
+	var look := StandardMaterial3D.new()
+	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	look.albedo_color = Color(1.0, 0.72, 0.25)
+	spark.material = look
+	_sparks.mesh = spark
+	_sparks.emitting = false
+	_sparks.one_shot = true
+	_sparks.explosiveness = 0.7
+	_sparks.amount = 26
+	_sparks.lifetime = 0.45
+	_sparks.direction = Vector3.FORWARD
+	_sparks.spread = 38.0
+	_sparks.particle_flag_align_y = true
+	_sparks.initial_velocity_min = 3.0
+	_sparks.initial_velocity_max = 7.0
+	_sparks.gravity = Vector3.DOWN * 14.0
+	add_child(_sparks)
 
 
 ## Dust that flies into the nozzle while the vacuum is running.

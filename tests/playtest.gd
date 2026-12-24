@@ -1,5 +1,5 @@
 extends Node
-## Plays the game from the first shovel to the final treasure without input devices.
+## Plays the game from the first pull of the crowbar to the final treasure without input devices.
 ## godot --headless --fixed-fps 60 res://tests/playtest.tscn [-- --shots=folder]
 
 const GameScene := preload("res://scenes/game.tscn")
@@ -27,11 +27,13 @@ func _ready() -> void:
 	await _capture("1_title")
 	_check_texts()
 	_check_economy()
+	_check_scrap()
+	_check_quality()
 	game.start()
 	game.player.pilot = func() -> Dictionary: return _walk
-	await _shovel()
+	await _crowbar()
 	await _magnet_and_vacuum()
-	await _hammer()
+	await _grinder()
 	await _machine()
 	await _album()
 	await _finish()
@@ -51,6 +53,18 @@ func _check_texts() -> void:
 		_expect(tr(key) != key, "text for " + key)
 
 
+## A full bag should hold about as much value in every layer as intended.
+func _check_scrap() -> void:
+	for layer in 4:
+		var kilos := 0.0
+		for i in 2000:
+			for item: Junk.Item in Junk._fill_slot(Vector3i(i, 1000 + layer, 0), Vector3.ZERO, layer):
+				kilos += item.kilos
+				_expect(Junk.mesh(item.kind) != null, "model for " + item.kind)
+		print("kilos per slot in layer %d: %.2f" % [layer, kilos / 2000.0])
+		_expect(kilos / 2000.0 > 1.4 and kilos / 2000.0 < 5.0, "scrap in layer %d has a sensible weight" % layer)
+
+
 ## Every layer has to pay for the tool that opens the next one, with room to spare.
 func _check_economy() -> void:
 	var worth := [0, 0, 0, 0]
@@ -58,14 +72,14 @@ func _check_economy() -> void:
 		if find.type != "GOLDCAR":
 			worth[Terrain.hardness_at(find.position)] += find.value
 	print("value per layer: ", worth)
-	_expect(worth[0] > 150 * 2, "junk pays for the jackhammer")
+	_expect(worth[0] > 150 * 2, "junk pays for the grinder")
 	_expect(worth[1] > 700 * 1.5, "rusty metal pays for the vehicle")
 	_expect(worth[2] > 1600 * 1.5, "scrap metal pays for the diamond head")
 	for find in game.finds:
 		_expect(not game.terrain.is_open(find.position), "%s starts buried" % find.type)
 
 
-func _shovel() -> void:
+func _crowbar() -> void:
 	await _frames(60)
 	_expect(absf(game.player.position.y - 0.85) < 0.3, "player stands in the yard (%.2f)" % game.player.position.y)
 	_walk.move = Vector2(0.0, -1.0)
@@ -80,9 +94,9 @@ func _shovel() -> void:
 	game.view.aim(0.3, -1.5)
 	await _frames(60 * 25)
 	_walk.dig = false
-	_expect(game.scrap_kilos() > 10.0, "digging yields scrap (%.0f kg)" % game.scrap_kilos())
-	_expect(game.player.position.y < -5.0, "shovel digs down (%.1f m)" % game.player.position.y)
-	_expect(game.player.position.y > -9.5, "rusty metal stops the shovel (%.1f m)" % game.player.position.y)
+	_expect(game.scrap_kilos() > 100.0, "digging yields scrap (%.0f kg)" % game.scrap_kilos())
+	_expect(game.player.position.y < -5.0, "crowbar digs down (%.1f m)" % game.player.position.y)
+	_expect(game.player.position.y > -9.5, "rusty metal stops the crowbar (%.1f m)" % game.player.position.y)
 	await _expose("RADIO")
 	await _capture("4_find")
 	await _grab("RADIO")
@@ -142,7 +156,8 @@ func _magnet_and_vacuum() -> void:
 	game.scrap.fill(0.0)
 	game.carried.clear()
 	for i in 400:
-		game.loose.spill(Vector3(5.0, 4.0, 0.0), Vector3.ZERO, [1.0, 1.0, 0.0, 0.0] as Array[float])
+		var spot := Vector3(5.0, 4.0, 0.0)
+		game.loose.spill(spot, Vector3.ZERO, [_thing(spot, 0, 1.0), _thing(spot, 1, 1.0)] as Array[Junk.Item])
 	var kilos := 0.0
 	for piece in game.loose.pieces:
 		kilos += piece.kilos
@@ -158,7 +173,25 @@ func _drop_scrap(distance: float) -> void:
 	game.loose.clear()
 	for i in 4:
 		var at := game.player.position + Vector3(-1.2 + i * 0.8, 0.0, distance)
-		game.loose.spill(at, at + Vector3.UP, [1.0, 0.0, 0.0, 0.0] as Array[float])
+		game.loose.spill(at, at + Vector3.UP, [_thing(at, 0, 1.0)] as Array[Junk.Item])
+
+
+func _check_quality() -> void:
+	var quality := Quality.new()
+	add_child(quality)
+	for i in 600:
+		quality.measure(1.0 / 60.0)
+	_expect(quality.level == 0, "a fast computer keeps the best picture")
+	quality.queue_free()
+
+
+func _thing(at: Vector3, layer: int, kilos: float) -> Junk.Item:
+	var item := Junk.Item.new()
+	item.kind = "can_volt"
+	item.layer = layer
+	item.kilos = kilos
+	item.transform = Transform3D(Basis.IDENTITY, at)
+	return item
 
 
 func _album() -> void:
@@ -170,8 +203,8 @@ func _album() -> void:
 	game.carried.clear()
 	await _frames(3)
 	_expect(Album.has("DUCK") and Album.count() == 1, "a special find goes into the album")
-	game.scrap = [35.0, 12.0, 60.0, 22.0]
-	game.carried.append_array(["ARCADE", "TYRE", "TYRE", "CANS", "COPPER", "ENGINE"])
+	game.scrap = [350.0, 120.0, 600.0, 220.0]
+	game.carried.append_array(["ARCADE", "TYRE", "TYRE", "BOTTLES", "COPPER", "ENGINE"])
 	Album.add("ROBOT")
 	Album.add("UFO")
 	game.open_shop()
@@ -181,8 +214,8 @@ func _album() -> void:
 	game.resume()
 
 
-func _hammer() -> void:
-	_expect(game.buy("UP_HAMMER"), "jackhammer can be bought")
+func _grinder() -> void:
+	_expect(game.buy("UP_GRINDER"), "grinder can be bought")
 	game.resume()
 	game.player.position = Vector3(-6.0, 1.5, 0.0)
 	game.view.aim(0.0, -1.5)
@@ -190,10 +223,10 @@ func _hammer() -> void:
 	await _frames(60 * 20)
 	_walk.dig = false
 	_expect(game.player.position.y < -14.0 and game.player.position.y > -19.5,
-		"scrap metal stops the jackhammer (%.1f m)" % game.player.position.y)
+		"scrap metal stops the grinder (%.1f m)" % game.player.position.y)
 	await _capture("6_rust")
 	for i in 40:
-		game.carried.append("CANS")
+		game.carried.append("BOTTLES")
 	var before := game.finds.size()
 	await _expose("JUKEBOX")
 	await _frames(5)

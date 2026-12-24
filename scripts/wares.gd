@@ -2,7 +2,9 @@ class_name Wares
 ## Models of everything the shop sells. Used on the shelves and as pictures in the menu.
 ## Every model is roughly 1.4 units big and centred on its origin.
 
-const WOOD := Color(0.62, 0.41, 0.23)
+## Tools that look the same in the hand and in the shop.
+const REAL := {"UP_CLAW": "claw", "UP_GRINDER": "grinder"}
+
 const STEEL := Color(0.72, 0.75, 0.8)
 const DARK := Color(0.16, 0.16, 0.19)
 const YELLOW := Color(0.98, 0.72, 0.12)
@@ -15,26 +17,15 @@ const LIGHT := Color(1.0, 0.95, 0.7)
 
 static func create(key: String) -> Node3D:
 	var model := Node3D.new()
+	if REAL.has(key):
+		var visual := Junk.model(REAL[key])
+		visual.rotation = Vector3(PI / 2.0 - 0.15, 0.5, 0.0)
+		model.add_child(visual)
+		model.rotation.z = -0.5
+		return model
 	var shape := LowPoly.new()
 	var glow := LowPoly.new()
 	match key:
-		"UP_SHOVEL":
-			shape.cylinder(0.04, 0.04, 0.95, Vector3(0.0, 0.18, 0.0), WOOD)
-			shape.box(Vector3(0.3, 0.06, 0.07), Vector3(0.0, 0.68, 0.0), RED)
-			shape.box(Vector3(0.52, 0.34, 0.05), Vector3(0.0, -0.38, 0.0), STEEL)
-			shape.prism(Vector3(0.52, 0.24, 0.05), Vector3(0.0, -0.67, 0.0), STEEL, Vector3(0.0, 0.0, PI))
-			shape.cylinder(0.065, 0.055, 0.22, Vector3(0.0, -0.16, 0.0), DARK)
-			model.rotation.z = -0.5
-		"UP_HAMMER":
-			shape.box(Vector3(0.36, 0.62, 0.32), Vector3(0.0, 0.14, 0.0), YELLOW)
-			shape.box(Vector3(0.38, 0.1, 0.34), Vector3(0.0, 0.02, 0.0), DARK)
-			shape.box(Vector3(0.22, 0.14, 0.22), Vector3(0.0, 0.5, 0.0), DARK)
-			shape.cylinder(0.045, 0.045, 0.94, Vector3(0.0, 0.58, 0.0), DARK, Vector3(0.0, 0.0, PI / 2.0))
-			for side: float in [-0.38, 0.38]:
-				shape.cylinder(0.065, 0.065, 0.24, Vector3(side, 0.58, 0.0), RED, Vector3(0.0, 0.0, PI / 2.0))
-			shape.cylinder(0.12, 0.14, 0.14, Vector3(0.0, -0.23, 0.0), STEEL)
-			shape.cylinder(0.0, 0.065, 0.5, Vector3(0.0, -0.53, 0.0), STEEL)
-			model.rotation.z = -0.25
 		"UP_MAGNET":
 			# A horseshoe with bare steel ends.
 			for i in 9:

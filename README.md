@@ -1,7 +1,7 @@
 # Schrottgräber
 
 Ein 3D-Grabspiel für Steam, gebaut mit [Godot 4.8](https://godotengine.org/download/).
-Du gräbst dich mit Schaufel, Presslufthammer und Bohrfahrzeug in einen riesigen Schrottberg, sammelst Müll und Funde ein, verkaufst alles bei Schrott-Kurt und suchst das Auto aus Gold.
+Du gräbst dich mit Brechstange, Schrottgreifer, Trennschleifer und Bohrfahrzeug in einen riesigen Schrottberg, sammelst Müll und Funde ein, verkaufst alles bei Schrott-Kurt und suchst das Auto aus Gold.
 
 ## Starten
 
@@ -14,16 +14,20 @@ Du gräbst dich mit Schaufel, Presslufthammer und Bohrfahrzeug in einen riesigen
 |---|---|
 | `scripts/game.gd` | Spielablauf, Einsammeln, Verkaufen, Bohrfahrzeug |
 | `scripts/terrain.gd` | Verformbarer Schrottberg und seine Schichten |
+| `scripts/junk.gd` | Woraus der Berg besteht: welche Gegenstände in welcher Schicht liegen, ihr Gewicht und ihr Platz |
 | `scripts/loose_scrap.gd` | Ausgegrabener Schrott, der herumliegt und angezogen wird |
 | `scripts/find.gd` | Alle Funde mit Wert, Tiefe, Seltenheit und Aussehen |
 | `scripts/album.gd` | Sammlung der seltenen Stücke, bleibt über Spiele hinweg erhalten |
 | `scripts/shop.gd` | Preise, Stufen und Wirkung aller Käufe |
 | `scripts/shop_menu.gd`, `scripts/pictures.gd` | Ladenfenster und seine 3D-Bilder |
 | `scripts/shop_building.gd`, `scripts/surroundings.gd` | Laden, Schrottplatz und Licht |
+| `scripts/quality.gd` | Senkt die Bildqualität, wenn der Rechner zu langsam ist |
 | `scripts/player.gd`, `scripts/machine.gd` | Laufen und Fahren |
 | `scripts/low_poly.gd`, `scripts/wares.gd` | Baukasten für 3D-Modelle, Modelle der Ladenwaren |
 | `locale/texts.csv` | Alle Texte auf Deutsch und Englisch |
-| `tools/make_textures.py` | Erzeugt die Müll- und Kiestexturen |
+| `models/junk.glb`, `textures/objects*.webp` | 66 Modelle und ihre gemeinsame Textur |
+| `tools/junk/` | Baut die Modelle und die Textur, siehe unten |
+| `tools/make_textures.py` | Erzeugt den Untergrund zwischen den Gegenständen und den Kies |
 
 ## Automatischer Spieltest
 
@@ -32,7 +36,7 @@ godot --headless --import
 godot --headless --fixed-fps 60 res://tests/playtest.tscn
 ```
 
-Der Test spielt vom ersten Spatenstich bis zum Goldauto. Er prüft auch Magnet, Müllsauger, Verkauf und Sammlung, und ob jede Schicht genug Geld für das nächste Werkzeug einbringt.
+Der Test spielt vom ersten Gegenstand bis zum Goldauto. Er prüft auch Magnet, Müllsauger, Verkauf und Sammlung, und ob jede Schicht genug Geld für das nächste Werkzeug einbringt.
 
 ## Browser-Version bauen
 
@@ -44,6 +48,21 @@ python3 tools/package_web.py
 Das Ergebnis liegt in `build/web`. Für Mac und Windows gibt es die Exporte `macOS` und `Windows`.
 Der Ordner `build` mit den Unterordnern `web`, `macos` und `windows` muss vorher angelegt sein.
 
+## Gegenstände ändern
+
+```
+pip install bpy pillow numpy
+python3 tools/junk/make_atlas.py <Ordner mit materials.png, devices.png und prints.png>
+python3 tools/junk/make_models.py
+```
+
+`make_atlas.py` schneidet die Bilder zu einer gemeinsamen Textur zurecht, `make_models.py` baut daraus die Modelle.
+Ein neuer Gegenstand braucht eine Funktion in `make_models.py` und einen Eintrag in `LAYERS` in `scripts/junk.gd`.
+
 ## Fremdes Material
+
+Die Bilder für die Gegenstände wurden mit KI erzeugt (ElevenLabs, Modell Seedream). Das muss auf Steam im Fragebogen zum Inhalt angegeben werden.
+Die Marken auf Dosen und Kartons sind erfunden. Vor dem Verkauf sollte man prüfen, ob es sie doch gibt.
+
 
 Die Schrift [Lilita One](https://fonts.google.com/specimen/Lilita+One) steht unter der SIL Open Font License, siehe `fonts/lilita_one_license.txt`.

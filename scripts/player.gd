@@ -23,9 +23,9 @@ var pilot: Callable
 
 var _shape := CollisionShape3D.new()
 var _hands := Node3D.new()
-var _shovel := Node3D.new()
-var _hammer := Node3D.new()
-var _nozzle := Node3D.new()
+var _tools := {}
+var _tool := "crowbar"
+var _nozzle: MeshInstance3D
 var _wait := 0.0
 var _swing := 0.0
 var _view: View
@@ -72,19 +72,36 @@ func _physics_process(delta: float) -> void:
 		_swing = 1.0
 		_dig()
 	_swing = move_toward(_swing, 0.0, delta / maxf(tool_delay, 0.1))
-	_hands.position = Vector3(0.42, -0.38, -0.75 - 0.22 * sin(_swing * PI))
-	_hands.rotation.x = -0.5 * sin(_swing * PI)
+	_move_tool(orders.dig)
 
 
-func use_hammer(owned: bool) -> void:
-	_hammer.visible = owned
-	_shovel.visible = not owned
+func use_tool(tool: String) -> void:
+	_tool = tool
+	for key: String in _tools:
+		_tools[key].visible = key == tool
+
+
+## The crowbar pries, the claw grabs, the grinder shakes.
+func _move_tool(digging: bool) -> void:
+	var swing := sin(_swing * PI)
+	match _tool:
+		"crowbar":
+			_hands.position = Vector3(0.36, -0.34, -0.55 - 0.3 * swing)
+			_hands.rotation = Vector3(0.35 - 0.75 * swing, 0.18, 0.1)
+		"claw":
+			_hands.position = Vector3(0.34, -0.36, -0.5 - 0.45 * swing)
+			_hands.rotation = Vector3(0.12, 0.12, 2.5 * swing)
+		"grinder":
+			_hands.position = Vector3(0.3, -0.3, -0.62)
+			_hands.rotation = Vector3(0.1, 0.2, -0.5)
+			if digging:
+				_hands.position += Vector3(randf_range(-0.006, 0.006), randf_range(-0.006, 0.006), -0.12)
 
 
 func show_vacuum(owned: bool, running: bool) -> void:
 	_nozzle.visible = owned and active
-	_nozzle.position = Vector3(-0.4, -0.32, -0.62)
-	_nozzle.rotation = Vector3(0.08, -0.2, 0.0)
+	_nozzle.position = Vector3(-0.36, -0.34, -0.5)
+	_nozzle.rotation = Vector3(0.1, -0.16, 0.0)
 	if running:
 		_nozzle.position += Vector3(randf_range(-0.006, 0.006), randf_range(-0.006, 0.006), -0.06)
 
@@ -100,52 +117,12 @@ func _dig() -> void:
 
 
 func _build_tools() -> void:
-	var wood := _paint(Color(0.55, 0.36, 0.2))
-	var steel := _paint(Color(0.52, 0.55, 0.6))
-	var yellow := _paint(Color(0.86, 0.55, 0.08))
-	_part(_shovel, Vector3(0.045, 0.045, 0.9), Vector3(0.0, 0.0, 0.1), wood)
-	_part(_shovel, Vector3(0.24, 0.03, 0.3), Vector3(0.0, 0.0, -0.45), steel)
-	_shovel.rotation = Vector3(0.15, 0.25, 0.3)
-	_part(_hammer, Vector3(0.17, 0.2, 0.5), Vector3(0.0, 0.0, 0.1), yellow)
-	_part(_hammer, Vector3(0.4, 0.05, 0.06), Vector3(0.0, 0.08, 0.3), steel)
-	_part(_hammer, Vector3(0.05, 0.05, 0.5), Vector3(0.0, 0.0, -0.35), steel)
-	_hammer.rotation = Vector3(0.1, 0.2, 0.0)
-	_hands.add_child(_shovel)
-	_hands.add_child(_hammer)
-	use_hammer(false)
-	_build_nozzle()
-	_view.camera.add_child(_nozzle)
-
-
-## The vacuum nozzle in the left hand.
-func _build_nozzle() -> void:
-	var shape := LowPoly.new()
-	var forwards := Vector3(-PI / 2.0, 0.0, 0.0)
-	shape.cylinder(0.05, 0.05, 0.55, Vector3(0.0, 0.0, 0.1), Color(0.86, 0.55, 0.08), forwards)
-	shape.cylinder(0.055, 0.14, 0.2, Vector3(0.0, 0.0, -0.27), Color(0.16, 0.16, 0.19), forwards, 14)
-	shape.cylinder(0.12, 0.12, 0.02, Vector3(0.0, 0.0, -0.37), Color(0.04, 0.04, 0.05), forwards, 14)
-	shape.box(Vector3(0.05, 0.14, 0.07), Vector3(0.0, -0.09, 0.16), Color(0.82, 0.22, 0.17))
-	for i in 5:
-		shape.ball(0.06, Vector3(-0.03 * i, -0.05 * i, 0.38 + 0.05 * i), Color(0.16, 0.16, 0.19))
-	var visual := shape.bake()
-	visual.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_nozzle.add_child(visual)
+	for key: String in ["crowbar", "claw", "grinder"]:
+		_tools[key] = Junk.model(key)
+		_tools[key].cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_hands.add_child(_tools[key])
+	use_tool("crowbar")
+	_nozzle = Junk.model("nozzle")
+	_nozzle.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_nozzle.visible = false
-
-
-func _part(parent: Node3D, size: Vector3, at: Vector3, material: Material) -> void:
-	var part := MeshInstance3D.new()
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	part.mesh = mesh
-	part.position = at
-	part.material_override = material
-	part.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	parent.add_child(part)
-
-
-func _paint(color: Color) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 0.6
-	return material
+	_view.camera.add_child(_nozzle)

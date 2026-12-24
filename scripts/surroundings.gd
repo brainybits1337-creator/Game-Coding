@@ -28,6 +28,8 @@ func set_depth(depth: float) -> void:
 	_sun.light_energy = 0.6 * daylight
 	_environment.ambient_light_energy = lerpf(0.12, 0.36, daylight)
 	_environment.fog_light_energy = lerpf(0.0, 1.0, daylight)
+	# Metal reflects the sky, which would look wrong deep down.
+	_environment.background_energy_multiplier = lerpf(0.25, 1.0, daylight)
 
 
 func _build_light() -> void:
@@ -54,7 +56,9 @@ func _build_light() -> void:
 	_sun.rotation = Vector3(-0.95, 2.45, 0.0)
 	_sun.light_color = Color(1.0, 0.94, 0.82)
 	_sun.shadow_enabled = true
-	_sun.directional_shadow_max_distance = 60.0
+	_sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	_sun.directional_shadow_split_1 = 0.22
+	_sun.directional_shadow_max_distance = 38.0
 	add_child(_sun)
 	set_depth(0.0)
 
@@ -111,9 +115,31 @@ func _build_yard() -> void:
 	_container(Vector3(12.0, 0.0, 21.5), 1.35, Color(0.3, 0.5, 0.32))
 	# Stacks of tyres.
 	for spot: Vector2 in [Vector2(-9.5, 16.0), Vector2(-10.4, 16.7), Vector2(9.6, 15.6), Vector2(-15.0, 5.5), Vector2(15.2, 2.6)]:
-		for level in _random.randi_range(2, 6):
-			_shape.ring(0.2, 0.48, Vector3(spot.x + _random.randf_range(-0.05, 0.05), 0.14 + level * 0.27, spot.y), Color(0.14, 0.14, 0.15))
+		for level in _random.randi_range(3, 6):
+			_object("tyre", Vector3(spot.x + _random.randf_range(-0.06, 0.06), 0.07 + level * 0.23, spot.y + _random.randf_range(-0.06, 0.06)))
+	# Sorted goods between the fence and the shop.
+	for level in 5:
+		_object("pallet", Vector3(7.6, 0.03 + level * 0.15, 16.6), 0.1 + level * 0.03)
+	for spot: Vector2 in [Vector2(-6.6, 16.6), Vector2(-7.3, 16.2), Vector2(-6.9, 17.4), Vector2(8.6, 14.4)]:
+		_object("barrel_blue" if _random.randf() < 0.5 else "barrel_rust", Vector3(spot.x, 0.45, spot.y), _random.randf() * TAU)
+	var row := ["washer", "stove", "fridge", "washer", "stove"]
+	for i in row.size():
+		_object(row[i], Vector3(-9.0 + i * 0.85, 0.55 if row[i] == "fridge" else 0.4, 20.5), PI)
+	_object("washer", Vector3(-8.5, 1.24, 20.5), PI + 0.2)
+	_object("television", Vector3(-5.6, 1.1, 20.5), PI - 0.2)
+	_object("cone", Vector3(4.6, 0.2, 14.0))
+	_object("cone", Vector3(-4.4, 0.2, 14.2), 0.6)
+	for i in 5:
+		_object("wheel", Vector3(5.6 + i * 0.28, 0.33, 18.6), PI / 2.0, 1.45)
 	_crane(Vector3(-16.5, 0.0, -16.0))
+
+
+## One of the realistic models of the heap. They look to the shop side by default.
+func _object(kind: String, at: Vector3, turn := 0.0, lean := 0.0) -> void:
+	var visual := Junk.model(kind)
+	visual.position = at
+	visual.basis = Basis(Vector3.UP, turn) * Basis(Vector3.RIGHT, lean)
+	add_child(visual)
 
 
 func _wreck(at: Vector3, turn: float) -> void:

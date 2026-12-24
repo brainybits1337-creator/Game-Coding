@@ -2,19 +2,19 @@ class_name Shop
 ## Prices and effects of everything for sale. Texts live in locale/texts.csv.
 
 const ITEMS := {
-	"UP_SHOVEL": {"prices": [50]},
-	"UP_HAMMER": {"prices": [150, 400, 1000]},
+	"UP_CLAW": {"prices": [50]},
+	"UP_GRINDER": {"prices": [150, 400, 1000]},
 	"UP_MAGNET": {"prices": [40, 120, 300, 700, 1500]},
 	"UP_VACUUM": {"prices": [90, 220, 500, 1000, 2000]},
 	"UP_LAMP": {"prices": [80]},
 	"UP_DETECTOR": {"prices": [100, 350]},
 	"UP_PACK": {"prices": [60, 180, 400]},
-	"UP_MACHINE": {"prices": [700], "needs": "UP_HAMMER"},
+	"UP_MACHINE": {"prices": [700], "needs": "UP_GRINDER"},
 	"UP_DRILL": {"prices": [1600], "needs": "UP_MACHINE"},
 }
 
 ## What Kurt pays for a kilo of loose scrap from each layer.
-const SCRAP_PRICES := [0.5, 1.0, 2.0, 3.0]
+const SCRAP_PRICES := [0.05, 0.08, 0.14, 0.25]
 
 
 ## The price of the next level, or -1 when it cannot be bought (any more).
@@ -41,7 +41,7 @@ static func capacity(owned: Dictionary) -> int:
 
 
 static func scrap_capacity(owned: Dictionary) -> float:
-	return 40.0 + 40.0 * owned.get("UP_PACK", 0) + 240.0 * owned.get("UP_MACHINE", 0)
+	return 400.0 + 600.0 * owned.get("UP_PACK", 0) + 4800.0 * owned.get("UP_MACHINE", 0)
 
 
 static func detector_range(owned: Dictionary) -> float:
@@ -49,10 +49,10 @@ static func detector_range(owned: Dictionary) -> float:
 
 
 static func hand_tool(owned: Dictionary) -> Dictionary:
-	var level: int = owned.get("UP_HAMMER", 0)
+	var level: int = owned.get("UP_GRINDER", 0)
 	if level > 0:
 		return {"power": 1, "radius": [1.15, 1.3, 1.45][level - 1], "delay": [0.16, 0.14, 0.12][level - 1]}
-	return {"power": 0, "radius": 1.05 if owned.has("UP_SHOVEL") else 0.8, "delay": 0.36}
+	return {"power": 0, "radius": 1.05 if owned.has("UP_CLAW") else 0.8, "delay": 0.36}
 
 
 ## Metres from which loose scrap comes on its own. Without a magnet you have to walk over it.

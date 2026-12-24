@@ -26,22 +26,22 @@ OWNED,Gekauft,Owned
 WON,Du hast das Auto aus Gold gefunden!,You found the car made of gold!
 WON_TEXT,Spielzeit %s   Verdient %d €,Time %s   Earned %d €
 KEEP_GOING,Weiterspielen,Keep playing
-UP_SHOVEL,Schaufel,Wide shovel
-UP_SHOVEL_D,Gräbt größere Löcher,Digs bigger holes
-UP_HAMMER,Presslufthammer,Jackhammer
-UP_HAMMER_D,"Gräbt schnell, kommt durch Rostblech","Digs fast, gets through rusty metal"
+UP_CLAW,Schrottgreifer,Scrap claw
+UP_CLAW_D,Reißt mehr auf einmal heraus,Tears out more at once
+UP_GRINDER,Trennschleifer,Angle grinder
+UP_GRINDER_D,"Schneidet schnell, auch durch Rostblech","Cuts fast, even through rusty metal"
 UP_PACK,Rucksack,Backpack
-UP_PACK_D,+6 Funde und +40 kg Schrott,+6 finds and +40 kg of scrap
+UP_PACK_D,+6 Funde und +600 kg Schrott,+6 finds and +600 kg of scrap
 UP_LAMP,Starke Lampe,Strong lamp
 UP_LAMP_D,Leuchtet weiter und heller,Shines further and brighter
 UP_DETECTOR,Detektor,Detector
 UP_DETECTOR_D,Spürt Seltenes von weiter weg auf,Senses rare finds from further away
 UP_MACHINE,Bohrfahrzeug,Drill vehicle
-UP_MACHINE_D,"Zum Selberfahren: bohrt durch Altmetall, trägt 20 Funde und 240 kg mehr","Drive it yourself: drills through scrap metal, carries 20 more finds and 240 kg"
+UP_MACHINE_D,"Zum Selberfahren: bohrt durch Altmetall, trägt 20 Funde und 4800 kg mehr","Drive it yourself: drills through scrap metal, carries 20 more finds and 4800 kg"
 UP_DRILL,Diamantbohrer,Diamond drill
 UP_DRILL_D,Bohrt durch Elektroschrott,Drills through electronic scrap
-CANS,Pfanddosen,Cans
-TYRE,Autoreifen,Car tyre
+BOTTLES,Pfandkiste,Crate of bottles
+TYRE,Alurad,Alloy wheel
 BATTERY,Autobatterie,Car battery
 ENGINE,Motorblock,Engine block
 COMPUTER,Alter Computer,Old computer

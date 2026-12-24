@@ -70,6 +70,8 @@ func bake(glow := false, lift := 0.0) -> MeshInstance3D:
 	material.roughness = 0.75
 	if glow:
 		material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	else:
+		add_grime(material)
 	if lift > 0.0:
 		material.emission_enabled = true
 		material.emission = Color.WHITE * lift
@@ -77,6 +79,13 @@ func bake(glow := false, lift := 0.0) -> MeshInstance3D:
 	visual.mesh = mesh
 	visual.material_override = material
 	return visual
+
+
+## Scratches and dirt, so that plain colours do not look like plastic toys.
+static func add_grime(material: StandardMaterial3D, scale := 0.9) -> void:
+	material.albedo_texture = preload("res://textures/grime.webp")
+	material.uv1_triplanar = true
+	material.uv1_scale = Vector3.ONE * scale
 
 
 func _add(mesh: PrimitiveMesh, at: Vector3, color: Color, turn: Vector3, stretch := Vector3.ONE) -> void:

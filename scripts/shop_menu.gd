@@ -7,7 +7,7 @@ signal sell_pressed
 signal close_pressed
 
 const FONT := preload("res://fonts/lilita_one.woff2")
-const ROWS := [["UP_SHOVEL", "UP_HAMMER", "UP_MAGNET", "UP_VACUUM", "UP_PACK"], ["UP_LAMP", "UP_DETECTOR", "UP_MACHINE", "UP_DRILL"]]
+const ROWS := [["UP_CLAW", "UP_GRINDER", "UP_MAGNET", "UP_VACUUM", "UP_PACK"], ["UP_LAMP", "UP_DETECTOR", "UP_MACHINE", "UP_DRILL"]]
 const WOOD := Color(0.36, 0.23, 0.14)
 const WOOD_DARK := Color(0.22, 0.13, 0.08)
 const PAPER := Color(0.97, 0.9, 0.76)

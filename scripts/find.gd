@@ -10,7 +10,7 @@ const RARITY_COLORS := [
 ## layers: where it can appear, count: how many per layer.
 ## Special finds belong in the album. Only some of them are hidden in each heap.
 const TYPES := {
-	"CANS": {"value": 6, "layers": [0, 1], "count": 16, "rarity": Rarity.COMMON},
+	"BOTTLES": {"value": 6, "layers": [0, 1], "count": 16, "rarity": Rarity.COMMON},
 	"TYRE": {"value": 14, "layers": [0, 1], "count": 14, "rarity": Rarity.COMMON},
 	"BATTERY": {"value": 32, "layers": [1, 2], "count": 12, "rarity": Rarity.UNCOMMON},
 	"ENGINE": {"value": 70, "layers": [2, 3], "count": 12, "rarity": Rarity.UNCOMMON},
@@ -30,6 +30,9 @@ const TYPES := {
 	"GOLDCAR": {"value": 5000, "layers": [], "count": 1, "rarity": Rarity.SPECIAL},
 }
 const SPECIAL_CHANCE := 0.6
+## Finds that use the realistic models of the heap. These never lie around as ordinary scrap.
+const REAL := {"BOTTLES": "bottle_crate", "TYRE": "wheel", "BATTERY": "battery", "ENGINE": "motor",
+	"COMPUTER": "tower", "COPPER": "copper", "RADIO": "boombox"}
 const GOAL := "GOLDCAR"
 
 const DARK := Color(0.13, 0.13, 0.15)
@@ -61,7 +64,9 @@ static func create(find_type: String) -> Find:
 	find.rarity = data.rarity
 	find.treasure = find.rarity >= Rarity.RARE
 	find.rotation = Vector3(randf_range(-0.25, 0.25), randf() * TAU, randf_range(-0.25, 0.25))
-	find.add_child(model(find_type))
+	var visual := model(find_type)
+	_outline(visual, find.rarity)
+	find.add_child(visual)
 	if find.rarity >= Rarity.EPIC:
 		find._add_sparkle()
 	return find
@@ -109,6 +114,18 @@ static func scatter(parent: Node3D) -> Array[Find]:
 	return finds
 
 
+## A coloured edge that makes valuable things stand out from the ordinary scrap.
+static func _outline(visual: Node3D, tone: Rarity) -> void:
+	var edge := StandardMaterial3D.new()
+	edge.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	edge.cull_mode = BaseMaterial3D.CULL_FRONT
+	edge.grow = true
+	edge.grow_amount = 0.014
+	edge.albedo_color = RARITY_COLORS[tone]
+	for part: MeshInstance3D in visual.find_children("*", "MeshInstance3D", true, false):
+		part.material_override.next_pass = edge
+
+
 func _add_sparkle() -> void:
 	var stars := LowPoly.new()
 	for i in 7:
@@ -124,62 +141,14 @@ func _add_sparkle() -> void:
 ## The model alone, also used for the pictures in the shop.
 static func model(find_type: String) -> Node3D:
 	var root := Node3D.new()
+	if REAL.has(find_type):
+		root.add_child(Junk.model(REAL[find_type]))
+		return root
 	var shape := LowPoly.new()
 	var glow := LowPoly.new()
 	var side_turn := Vector3(0.0, 0.0, PI / 2.0)
 	var front_turn := Vector3(PI / 2.0, 0.0, 0.0)
 	match find_type:
-		"CANS":
-			var colors := [RED, BLUE, Color(0.25, 0.65, 0.32), GOLD, STEEL]
-			var spots := [Vector3(-0.16, 0.0, 0.05), Vector3(0.05, 0.0, 0.14), Vector3(0.14, 0.0, -0.08), Vector3(-0.05, 0.0, -0.14), Vector3(0.0, 0.25, 0.0)]
-			for i in 5:
-				shape.cylinder(0.09, 0.09, 0.24, spots[i], colors[i], Vector3.ZERO, 10)
-				shape.cylinder(0.08, 0.08, 0.255, spots[i], STEEL.lightened(0.2), Vector3.ZERO, 10)
-		"TYRE":
-			shape.ring(0.19, 0.42, Vector3.ZERO, DARK, front_turn)
-			shape.cylinder(0.2, 0.2, 0.12, Vector3.ZERO, STEEL, front_turn, 14)
-			shape.cylinder(0.07, 0.07, 0.16, Vector3.ZERO, DARK, front_turn)
-			for i in 5:
-				shape.cylinder(0.03, 0.03, 0.14, Vector3(cos(i * TAU / 5.0), sin(i * TAU / 5.0), 0.0) * 0.13, DARK, front_turn, 6)
-		"BATTERY":
-			shape.box(Vector3(0.56, 0.36, 0.34), Vector3.ZERO, DARK)
-			shape.box(Vector3(0.58, 0.07, 0.36), Vector3(0.0, 0.19, 0.0), Color(0.24, 0.24, 0.28))
-			shape.box(Vector3(0.42, 0.2, 0.02), Vector3(0.0, -0.02, 0.175), GOLD)
-			shape.prism(Vector3(0.09, 0.14, 0.02), Vector3(0.0, -0.02, 0.187), DARK)
-			shape.cylinder(0.05, 0.045, 0.1, Vector3(-0.19, 0.27, 0.05), RED)
-			shape.cylinder(0.05, 0.045, 0.1, Vector3(0.19, 0.27, 0.05), BLUE)
-		"ENGINE":
-			shape.box(Vector3(0.46, 0.4, 0.66), Vector3.ZERO, STEEL.darkened(0.2))
-			for side: float in [-1.0, 1.0]:
-				shape.box(Vector3(0.2, 0.18, 0.64), Vector3(side * 0.2, 0.27, 0.0), RED, Vector3(0.0, 0.0, side * -0.6))
-				for i in 4:
-					shape.cylinder(0.045, 0.045, 0.24, Vector3(side * 0.31, 0.04, -0.23 + i * 0.155), COPPER, side_turn, 8)
-			shape.cylinder(0.14, 0.14, 0.14, Vector3(0.0, 0.42, 0.0), DARK)
-			shape.cylinder(0.17, 0.17, 0.07, Vector3(0.0, -0.05, 0.37), DARK, front_turn)
-			shape.cylinder(0.08, 0.08, 0.09, Vector3(0.12, 0.17, 0.37), STEEL, front_turn)
-		"COMPUTER":
-			shape.box(Vector3(0.62, 0.5, 0.16), Vector3(0.0, 0.16, 0.16), CREAM)
-			shape.box(Vector3(0.46, 0.4, 0.32), Vector3(0.0, 0.16, -0.06), CREAM.darkened(0.12))
-			glow.box(Vector3(0.48, 0.34, 0.02), Vector3(0.0, 0.18, 0.245), Color(0.1, 0.3, 0.2))
-			for i in 3:
-				glow.box(Vector3(0.3 - i * 0.07, 0.03, 0.01), Vector3(-0.06 - i * 0.035, 0.27 - i * 0.08, 0.258), Color(0.45, 1.0, 0.55))
-			shape.box(Vector3(0.68, 0.14, 0.5), Vector3(0.0, -0.17, 0.0), CREAM.darkened(0.06))
-			shape.box(Vector3(0.24, 0.03, 0.02), Vector3(0.16, -0.15, 0.255), DARK)
-			shape.box(Vector3(0.6, 0.04, 0.2), Vector3(0.0, -0.23, 0.4), CREAM.darkened(0.2))
-		"COPPER":
-			for i in 3:
-				shape.ring(0.2, 0.4, Vector3(0.0, -0.15 + i * 0.15, 0.0), COPPER.darkened(0.12 * (i % 2)))
-			shape.box(Vector3(0.24, 0.5, 0.06), Vector3(0.0, 0.0, 0.3), DARK)
-		"RADIO":
-			shape.box(Vector3(0.86, 0.42, 0.22), Vector3.ZERO, RED)
-			shape.box(Vector3(0.88, 0.05, 0.24), Vector3(0.0, 0.14, 0.0), STEEL)
-			for side: float in [-0.27, 0.27]:
-				shape.cylinder(0.15, 0.15, 0.03, Vector3(side, -0.05, 0.115), DARK, front_turn, 16)
-				shape.cylinder(0.07, 0.07, 0.04, Vector3(side, -0.05, 0.12), STEEL, front_turn, 12)
-				shape.box(Vector3(0.05, 0.18, 0.06), Vector3(side * 1.4, 0.29, 0.0), DARK)
-			shape.box(Vector3(0.82, 0.05, 0.06), Vector3(0.0, 0.38, 0.0), DARK)
-			glow.box(Vector3(0.18, 0.1, 0.02), Vector3(0.0, -0.01, 0.115), NEON)
-			shape.cylinder(0.012, 0.012, 0.6, Vector3(0.4, 0.45, -0.05), STEEL, Vector3(0.0, 0.0, -0.5), 6)
 		"JUKEBOX":
 			shape.box(Vector3(0.78, 0.8, 0.46), Vector3(0.0, -0.2, 0.0), WOOD)
 			shape.cylinder(0.39, 0.39, 0.46, Vector3(0.0, 0.2, 0.0), WOOD, front_turn, 20)
