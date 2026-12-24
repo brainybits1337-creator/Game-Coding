@@ -113,6 +113,11 @@ func ways() -> Array:
 	return list
 
 
+## False if the other computer will probably write to the wrong port.
+func is_steady() -> bool:
+	return ip6 != "" or not fickle
+
+
 func to_code() -> String:
 	var bytes := PackedByteArray([0, token >> 8, token & 255])
 	if ip4 != "":

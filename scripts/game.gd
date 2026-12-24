@@ -62,6 +62,8 @@ var _hint_wait := 0.0
 var _save_wait := SAVE_EVERY
 var _scrap_streak := 0.0
 var _was_captured := false
+## Nobody has played in this new yard yet.
+var _is_untouched := false
 
 
 func _ready() -> void:
@@ -141,7 +143,8 @@ func _notification(what: int) -> void:
 func start(new_slot := 0) -> void:
 	team.leave()
 	slot = new_slot
-	_build()
+	if not _is_untouched:
+		_build()
 	resume()
 	save()
 
@@ -175,6 +178,7 @@ func resume() -> void:
 	# From the title the eyes are there at once. The computer lets go of them slowly.
 	view.leave(state == State.TITLE)
 	state = State.PLAYING
+	_is_untouched = false
 	menu.close()
 	hud.show_status()
 	view.enabled = true
@@ -279,6 +283,7 @@ func _build(world := {}) -> void:
 		machine.restore(world.machine)
 		# In a saved game only the owner can still sit in the vehicle.
 		_seat(1 if world.driver == 1 else 0)
+	_is_untouched = world.is_empty()
 
 
 func _stop(new_state: State) -> void:
@@ -296,6 +301,8 @@ func _stop(new_state: State) -> void:
 
 
 func _capture_mouse() -> void:
+	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		view.ignore_jump()
 	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 
 
@@ -472,7 +479,8 @@ func _ask_for_find(id: int) -> void:
 @rpc("authority", "call_local", "reliable")
 func _give_find(who: int, id: int) -> void:
 	var find := _find_by_id(id)
-	if find == null:
+	# A guest whose copy of the yard is still on its way is not there yet.
+	if find == null or state == State.TITLE:
 		return
 	finds.erase(find)
 	find.queue_free()

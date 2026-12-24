@@ -24,6 +24,8 @@ var _shown_fov := FOV
 var _visiting := false
 ## 0 at the eyes, 1 at the visited place.
 var _way := 0.0
+## Frames in which the mouse is not followed.
+var _deaf := 0
 
 
 func _ready() -> void:
@@ -41,6 +43,7 @@ func _ready() -> void:
 
 
 func _process(delta: float) -> void:
+	_deaf = maxi(_deaf - 1, 0)
 	if enabled:
 		var stick := Input.get_vector("look_left", "look_right", "look_up", "look_down")
 		turn(stick * STICK_SPEED * delta)
@@ -48,8 +51,13 @@ func _process(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if enabled and event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+	if enabled and _deaf == 0 and event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		turn((event as InputEventMouseMotion).relative * MOUSE_SPEED)
+
+
+## Some browsers report a big jump right after they have caught the mouse.
+func ignore_jump() -> void:
+	_deaf = 4
 
 
 func turn(amount: Vector2) -> void:

@@ -186,3 +186,4 @@ OPTIONS_HAT,Nichts;Helm;Kappe;Strickmütze;Filzhut,Nothing;Helmet;Cap;Woolly hat
 OPTIONS_TOP,T-Shirt;Pullover;Karohemd;Jacke,T-shirt;Sweater;Checked shirt;Jacket
 OPTIONS_TROUSERS,Jeans;Arbeitshose;Latzhose,Jeans;Work trousers;Dungarees
 OPTIONS_SHOES,Arbeitsschuhe;Lederschuhe;Turnschuhe,Work shoes;Leather shoes;Sneakers
+FICKLE,"Dein Internet-Anschluss wechselt ständig den Weg nach draußen. Über das Internet klappt die Verbindung deshalb vielleicht nicht, im selben Netz aber schon.","Your internet connection keeps changing its way out. Connecting over the internet may not work, but it does in the same network."

@@ -223,6 +223,7 @@ func show_invite() -> void:
 	_open("INVITE", 44, _game.resume)
 	var news := _text("", 20, Ui.SOFT)
 	var code := _code_line()
+	var warning := _text(tr("FICKLE"), 18, Ui.RED)
 	_gap(4)
 	var hint := _text(tr("ANSWER_HINT"), 18, Ui.SOFT)
 	var answer := LineEdit.new()
@@ -249,6 +250,7 @@ func show_invite() -> void:
 			else tr("INVITE_NEAR") if known else tr("PREPARING")
 		code.text = team.reach.to_code() if known and not team.reach.ways().is_empty() else ""
 		code.get_parent().visible = code.text != ""
+		warning.visible = known and not team.reach.is_steady()
 	_update.call()
 	_focus()
 	if not await _game.team.open() and visible:
@@ -315,6 +317,7 @@ func _show_joining() -> void:
 	var news := _text(tr("CONNECTING"), 24)
 	var hint := _text(tr("RETURN_CODE"), 20, Ui.SOFT)
 	var code := _code_line()
+	var warning := _text(tr("FICKLE"), 18, Ui.RED)
 	_action(tr("CANCEL"), _cancel_joining)
 	_update = func() -> void:
 		var team := _game.team
@@ -324,6 +327,7 @@ func _show_joining() -> void:
 		hint.visible = known
 		code.text = team.reach.to_code() if known else ""
 		code.get_parent().visible = known
+		warning.visible = known and not team.reach.is_steady()
 	_update.call()
 	_focus()
 
