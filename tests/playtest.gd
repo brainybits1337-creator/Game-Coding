@@ -49,7 +49,7 @@ func _check_texts() -> void:
 		_expect(tr(key) != key, "text for " + key)
 	for i in 4:
 		_expect(tr("SCRAP_%d" % i) != "SCRAP_%d" % i, "text for scrap %d" % i)
-	for key: String in ["SAY_HELLO", "SAY_SELL", "SAY_SOLD", "SAY_BOUGHT", "SAY_POOR", "SAY_LOCKED", "SAY_OWNED", "LEVEL", "NEEDS", "ALBUM", "SUM"]:
+	for key: String in ["SAY_HELLO", "SAY_SELL", "SAY_SOLD", "SAY_BOUGHT", "SAY_POOR", "SAY_LOCKED", "SAY_OWNED", "LEVEL", "NEEDS", "ALBUM", "SUM", "BUY_TITLE", "PC_TEXT", "PC_HINT"]:
 		_expect(tr(key) != key, "text for " + key)
 
 
@@ -107,14 +107,32 @@ func _crowbar() -> void:
 	var worth := game.load_value()
 	game.open_shop()
 	_expect(game.money == 0 and worth > 65, "nothing is sold without asking")
+	await _frames(60)
+	_check_screen()
 	await _capture("5_shop_sell")
 	game.sell_all()
 	_expect(game.money == worth and game.carried.is_empty() and game.scrap_kilos() == 0.0, "everything is sold (%d)" % game.money)
 	_expect(not game.buy("UP_DRILL"), "drill head needs the vehicle")
 	game.money = 9000
 	game.hud.show_shop(game)
-	await _frames(2)
+	await _frames(40)
 	await _capture("5_shop_buy")
+	game.resume()
+	await _frames(40)
+	var eyes := game.player.global_position + Vector3.UP * Player.EYES
+	_expect(game.view.camera.global_position.distance_to(eyes) < 0.05, "camera returns to the eyes")
+	_expect(not game.hud.shop.visible, "shop menu closes")
+
+
+## The menu has to lie exactly on the glass of the computer.
+func _check_screen() -> void:
+	var computer := game._surroundings.shop.computer
+	var middle := game.get_viewport().get_visible_rect().size / 2.0
+	for side: Vector2 in [Vector2(-0.5, -0.5), Vector2(0.5, -0.5), Vector2(0.5, 0.5), Vector2(-0.5, 0.5)]:
+		var corner := ShopComputer.MIDDLE + Vector3(side.x * ShopComputer.SCREEN.x, -side.y * ShopComputer.SCREEN.y, 0.0)
+		var pixel := game.view.camera.unproject_position(computer.to_global(corner))
+		_expect(pixel.distance_to(middle + side * ShopMenu.AREA) < 2.0, "menu fits the screen (%s)" % pixel)
+	_expect(is_equal_approx(game.hud.shop.modulate.a, 1.0), "shop menu appears")
 
 
 ## Scrap out of reach has to come closer with a magnet and even more so with the vacuum.
@@ -208,7 +226,7 @@ func _album() -> void:
 	Album.add("ROBOT")
 	Album.add("UFO")
 	game.open_shop()
-	await _frames(2)
+	await _frames(60)
 	await _capture("9b_shop_late")
 	game.sell_all()
 	game.resume()

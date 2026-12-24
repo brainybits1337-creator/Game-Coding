@@ -15,9 +15,9 @@ DEPTH,Tiefe %d m,Depth %d m
 DETECTOR,Detektor,Detector
 TOO_HARD,Zu hart. Du brauchst besseres Werkzeug.,Too hard. You need a better tool.
 BEDROCK,Hier kannst du nicht graben.,You cannot dig here.
-PACK_FULL,Rucksack voll. Verkaufe deine Funde bei Kurt.,Backpack full. Sell your finds to Kurt.
+PACK_FULL,Rucksack voll. Verkaufe deine Funde am Computer.,Backpack full. Sell your finds at the computer.
 FOUND,%s: %s (%d €),%s: %s (%d €)
-USE_SHOP,E: verkaufen und einkaufen,E: sell and buy
+USE_SHOP,E: am Computer verkaufen und einkaufen,E: sell and buy at the computer
 USE_MACHINE,E: einsteigen,E: get in
 MACHINE_HELP,"W/S: fahren   Maus: lenken   Linke Maustaste: bohren   E: aussteigen   F halten: nach oben","W/S: drive   Mouse: steer   Left mouse button: drill   E: get out   Hold F: to the surface"
 WINCH,Seilwinde zieht dich hoch …,The winch pulls you up …
@@ -37,7 +37,7 @@ UP_LAMP_D,Leuchtet weiter und heller,Shines further and brighter
 UP_DETECTOR,Detektor,Detector
 UP_DETECTOR_D,Spürt Seltenes von weiter weg auf,Senses rare finds from further away
 UP_MACHINE,Bohrfahrzeug,Drill vehicle
-UP_MACHINE_D,"Zum Selberfahren: bohrt durch Altmetall, trägt 20 Funde und 4800 kg mehr","Drive it yourself: drills through scrap metal, carries 20 more finds and 4800 kg"
+UP_MACHINE_D,"Zum Selberfahren: bohrt durch Altmetall, +20 Funde, +4800 kg","Drive it yourself: drills through scrap metal, +20 finds, +4800 kg"
 UP_DRILL,Diamantbohrer,Diamond drill
 UP_DRILL_D,Bohrt durch Elektroschrott,Drills through electronic scrap
 BOTTLES,Pfandkiste,Crate of bottles
@@ -68,24 +68,25 @@ SCRAP_1,Rostblech,Rusty sheet metal
 SCRAP_2,Altmetall,Scrap metal
 SCRAP_3,Elektroschrott,Electronic scrap
 KILOS,%d kg %s,%d kg %s
-ALBUM,"Sammlung
-%d / %d","Collection
-%d / %d"
+ALBUM,Sammlung: %d von %d,Collection: %d of %d
 SHOP_NAME,SCHROTT-KURT,SCRAP KURT
 SELL_TITLE,Verkaufen,Sell
+BUY_TITLE,Einkaufen,Buy
+PC_TEXT,Ankauf und Werkzeug,Scrap and tools
+PC_HINT,E drücken,Press E
 SELL_ALL,Alles verkaufen,Sell everything
 SELL_EMPTY,Du hast nichts dabei. Grab Schrott aus und bring ihn her!,You are not carrying anything. Dig up some scrap and bring it here!
 SUM,Zusammen %d €,Total %d €
 NEEDS,Braucht %s,Needs %s
-SAY_HELLO,Moin! Ohne Schrott kein Geld. Ab in den Haufen!,Hello! No scrap means no money. Off to the heap!
-SAY_SELL,"Na, was hast du mir Schönes ausgegraben?","Well, what have you dug up for me?"
-SAY_SOLD,Prima Ware! Hier sind %d € für dich.,Fine goods! Here is %d € for you.
-SAY_BOUGHT,"Gute Wahl, damit kommst du weiter!","Good choice, that will get you further!"
+SAY_HELLO,"Willkommen! Bring mir Schrott, dann gibt es Geld.","Welcome! Bring me scrap and I pay you."
+SAY_SELL,Ware erkannt. Du kannst jetzt alles verkaufen.,Goods detected. You can sell everything now.
+SAY_SOLD,Verkauft! %d € sind auf deinem Konto.,Sold! %d € are in your account.
+SAY_BOUGHT,Danke für deinen Einkauf!,Thank you for your purchase!
 SAY_POOR,Dafür fehlen dir noch %d €.,You are still %d € short.
-SAY_LOCKED,"Eins nach dem anderen, das geht noch nicht.","One thing at a time, not yet."
-SAY_OWNED,Das hast du doch schon.,You already have that.
+SAY_LOCKED,Das kannst du noch nicht kaufen.,You cannot buy that yet.
+SAY_OWNED,Das hast du schon gekauft.,You already bought that.
 SCRAP,Schrott %d / %d kg,Scrap %d / %d kg
-SCRAP_FULL,Schrottsack voll. Verkaufe ihn bei Kurt.,Scrap bag full. Sell it to Kurt.
+SCRAP_FULL,Schrottsack voll. Verkaufe ihn am Computer.,Scrap bag full. Sell it at the computer.
 FOUND_NEW,Neu in deiner Sammlung: %s (%d €),New in your collection: %s (%d €)
 UP_MAGNET,Magnet,Magnet
 UP_MAGNET_D,"Schrott und Funde fliegen dir zu, jede Stufe von weiter weg","Scrap and finds fly to you, further with every level"

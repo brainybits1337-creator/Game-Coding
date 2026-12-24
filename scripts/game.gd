@@ -74,6 +74,8 @@ func _process(delta: float) -> void:
 			DisplayServer.WINDOW_MODE_WINDOWED if full else DisplayServer.WINDOW_MODE_FULLSCREEN)
 	terrain.rebuild(2)
 	if state != State.PLAYING:
+		if state == State.SHOP:
+			_look_at_computer()
 		var leave_shop := state == State.SHOP and Input.is_action_just_pressed("use")
 		if leave_shop or (Input.is_action_just_pressed("pause") and state != State.TITLE):
 			resume()
@@ -116,10 +118,12 @@ func start() -> void:
 func resume() -> void:
 	state = State.PLAYING
 	hud.hide_menu()
+	view.leave()
 	view.enabled = true
 	player.active = not driving
 	if machine:
 		machine.driven = driving
+		machine.show()
 	_capture_mouse()
 
 
@@ -130,7 +134,18 @@ func pause() -> void:
 
 func open_shop() -> void:
 	_stop(State.SHOP)
+	_look_at_computer()
+	if driving:
+		# It might stand between the camera and the screen.
+		machine.hide()
+	Sfx.play("boot")
 	hud.show_shop(self)
+
+
+## Keeps the glass of the computer right behind the shop menu, also when the window changes.
+func _look_at_computer() -> void:
+	var height := get_viewport().get_visible_rect().size.y
+	view.visit(_surroundings.shop.computer.viewpoint(height, ShopMenu.AREA), ShopComputer.FOV)
 
 
 func sell_all() -> void:
@@ -250,6 +265,7 @@ func _stop(new_state: State) -> void:
 	view.enabled = false
 	_stream.emitting = false
 	Sfx.suction(false)
+	player.show_vacuum(false, false)
 	player.active = false
 	if machine:
 		machine.driven = false

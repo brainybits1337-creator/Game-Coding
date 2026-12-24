@@ -5,6 +5,8 @@ extends Node3D
 const SHOP := Vector3(0.0, 0.0, 15.0)
 const MACHINE_SPOT := Vector3(5.5, 1.2, 14.5)
 
+var shop := ShopBuilding.new()
+
 var _sun := DirectionalLight3D.new()
 var _environment := Environment.new()
 var _shape := LowPoly.new()
@@ -218,9 +220,8 @@ func _build_trees() -> void:
 
 
 func _build_shop() -> void:
-	var building := ShopBuilding.new()
-	building.position = SHOP + Vector3(0.0, 0.0, 2.6)
-	add_child(building)
+	shop.position = SHOP + Vector3(0.0, 0.0, 2.6)
+	add_child(shop)
 
 
 func _slab(size: Vector3, at: Vector3, material: Material) -> void:

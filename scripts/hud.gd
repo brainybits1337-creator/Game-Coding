@@ -101,7 +101,7 @@ func toast(text: String, color := GOLD) -> void:
 
 func hide_menu() -> void:
 	_menu.hide()
-	shop.hide()
+	shop.close()
 	_status.show()
 
 

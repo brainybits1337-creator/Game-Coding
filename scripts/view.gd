@@ -4,6 +4,9 @@ extends Node3D
 
 const MOUSE_SPEED := 0.0024
 const STICK_SPEED := 2.6
+const FOV := 75.0
+## Seconds that the camera needs to a place such as the computer and back.
+const VISIT_TIME := 0.4
 
 var yaw := 0.0
 var pitch := 0.0
@@ -13,9 +16,15 @@ var enabled := false
 var camera := Camera3D.new()
 var lamp := SpotLight3D.new()
 
+var _place := Transform3D.IDENTITY
+var _place_fov := FOV
+var _visiting := false
+## 0 at the eyes, 1 at the visited place.
+var _way := 0.0
+
 
 func _ready() -> void:
-	camera.fov = 75.0
+	camera.fov = FOV
 	camera.near = 0.05
 	camera.far = 220.0
 	add_child(camera)
@@ -32,6 +41,7 @@ func _process(delta: float) -> void:
 	if enabled:
 		var stick := Input.get_vector("look_left", "look_right", "look_up", "look_down")
 		turn(stick * STICK_SPEED * delta)
+	_travel(delta)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -51,9 +61,30 @@ func aim(new_yaw: float, new_pitch: float) -> void:
 	turn(Vector2.ZERO)
 
 
+## Moves the camera away from the eyes until leave() is called.
+func visit(place: Transform3D, fov: float) -> void:
+	_place = place
+	_place_fov = fov
+	_visiting = true
+
+
+func leave() -> void:
+	_visiting = false
+
+
 func follow(point: Vector3) -> void:
 	global_position = point
 
 
 func direction() -> Vector3:
 	return -camera.global_basis.z
+
+
+func _travel(delta: float) -> void:
+	if not _visiting and _way == 0.0:
+		return
+	_way = move_toward(_way, 1.0 if _visiting else 0.0, delta / VISIT_TIME)
+	var share := smoothstep(0.0, 1.0, _way)
+	var eyes := global_transform * Transform3D(Basis.from_euler(Vector3(pitch, yaw, 0.0)), Vector3.ZERO)
+	camera.global_transform = eyes.interpolate_with(_place, share)
+	camera.fov = lerpf(FOV, _place_fov, share)

@@ -1,7 +1,7 @@
 # Schrottgräber
 
 Ein 3D-Grabspiel für Steam, gebaut mit [Godot 4.8](https://godotengine.org/download/).
-Du gräbst dich mit Brechstange, Schrottgreifer, Trennschleifer und Bohrfahrzeug in einen riesigen Schrottberg, sammelst Müll und Funde ein, verkaufst alles bei Schrott-Kurt und suchst das Auto aus Gold.
+Du gräbst dich mit Brechstange, Schrottgreifer, Trennschleifer und Bohrfahrzeug in einen riesigen Schrottberg, sammelst Müll und Funde ein, verkaufst alles am Computer von Schrott-Kurt und suchst das Auto aus Gold.
 
 ## Starten
 
@@ -19,13 +19,14 @@ Du gräbst dich mit Brechstange, Schrottgreifer, Trennschleifer und Bohrfahrzeug
 | `scripts/find.gd` | Alle Funde mit Wert, Tiefe, Seltenheit und Aussehen |
 | `scripts/album.gd` | Sammlung der seltenen Stücke, bleibt über Spiele hinweg erhalten |
 | `scripts/shop.gd` | Preise, Stufen und Wirkung aller Käufe |
-| `scripts/shop_menu.gd`, `scripts/pictures.gd` | Ladenfenster und seine 3D-Bilder |
-| `scripts/shop_building.gd`, `scripts/surroundings.gd` | Laden, Schrottplatz und Licht |
+| `scripts/shop_menu.gd`, `scripts/pictures.gd`, `scripts/bevel.gd` | Bildschirm des Computers, auf dem man verkauft und einkauft |
+| `scripts/shop_building.gd`, `scripts/shop_computer.gd`, `scripts/surroundings.gd` | Hütte mit dem Computer, Schrottplatz und Licht |
+| `scripts/view.gd` | Kamera und Stirnlampe, auch die Fahrt zum Computer |
 | `scripts/quality.gd` | Senkt die Bildqualität, wenn der Rechner zu langsam ist |
 | `scripts/player.gd`, `scripts/machine.gd` | Laufen und Fahren |
 | `scripts/low_poly.gd`, `scripts/wares.gd` | Baukasten für 3D-Modelle, Modelle der Ladenwaren |
 | `locale/texts.csv` | Alle Texte auf Deutsch und Englisch |
-| `models/junk.glb`, `textures/objects*.webp` | 66 Modelle und ihre gemeinsame Textur |
+| `models/junk.glb`, `textures/objects*.webp` | Alle Gegenstände, die Hütte und der Computer mit ihrer gemeinsamen Textur |
 | `tools/junk/` | Baut die Modelle und die Textur, siehe unten |
 | `tools/make_textures.py` | Erzeugt den Untergrund zwischen den Gegenständen und den Kies |
 
@@ -56,7 +57,7 @@ python3 tools/junk/make_atlas.py <Ordner mit materials.png, devices.png und prin
 python3 tools/junk/make_models.py
 ```
 
-`make_atlas.py` schneidet die Bilder zu einer gemeinsamen Textur zurecht, `make_models.py` baut daraus die Modelle.
+`make_atlas.py` schneidet die Bilder zu einer gemeinsamen Textur zurecht, `make_models.py` baut daraus die Modelle. Hütte und Computer stehen in `shop_models.py`, die Grundformen in `shapes.py`.
 Ein neuer Gegenstand braucht eine Funktion in `make_models.py` und einen Eintrag in `LAYERS` in `scripts/junk.gd`.
 
 ## Fremdes Material
@@ -66,3 +67,4 @@ Die Marken auf Dosen und Kartons sind erfunden. Vor dem Verkauf sollte man prüf
 
 
 Die Schrift [Lilita One](https://fonts.google.com/specimen/Lilita+One) steht unter der SIL Open Font License, siehe `fonts/lilita_one_license.txt`.
+Die Schrift [DejaVu Sans Mono](https://dejavu-fonts.github.io) darf ebenfalls frei verwendet und mitgeliefert werden, siehe `fonts/dejavu_license.txt`.
