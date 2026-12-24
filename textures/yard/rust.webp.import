@@ -2,23 +2,23 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://dkt4l4lspcekd"
-path="res://.godot/imported/gravel.jpg-5b4d9eb381b9029fc89ed9121a6f1ec6.ctex"
+uid="uid://cr12lay06x4wr"
+path="res://.godot/imported/rust.webp-235f0981636ffe8dbaff377242b581d6.ctex"
 metadata={
 "vram_texture": false
 }
 
 [deps]
 
-source_file="res://textures/gravel.jpg"
-dest_files=["res://.godot/imported/gravel.jpg-5b4d9eb381b9029fc89ed9121a6f1ec6.ctex"]
+source_file="res://textures/yard/rust.webp"
+dest_files=["res://.godot/imported/rust.webp-235f0981636ffe8dbaff377242b581d6.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=1
 compress/high_quality=false
 compress/high_quality_mode=0
-compress/lossy_quality=0.7
+compress/lossy_quality=0.88
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1

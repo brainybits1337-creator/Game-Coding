@@ -25,18 +25,21 @@ Das geht allein oder zu zweit, mit einer Figur, die man selbst gestaltet.
 | `scripts/album.gd` | Sammlung der seltenen Stücke, bleibt über Spiele hinweg erhalten |
 | `scripts/shop.gd` | Preise, Stufen und Wirkung aller Käufe |
 | `scripts/shop_menu.gd`, `scripts/pictures.gd`, `scripts/bevel.gd` | Bildschirm des Computers, auf dem man verkauft und einkauft |
-| `scripts/shop_building.gd`, `scripts/shop_computer.gd`, `scripts/surroundings.gd` | Hütte mit dem Computer, Schrottplatz und Licht |
+| `scripts/shop_building.gd`, `scripts/shop_computer.gd` | Hütte mit dem Computer |
+| `scripts/surroundings.gd`, `scripts/yard.gd`, `scripts/crane.gd` | Schrottplatz mit Boden, Zaun, Autowracks, Containern, Wald, Himmel und Licht, dazu der Kran |
 | `scripts/view.gd` | Kamera und Stirnlampe, auch die Fahrt zum Computer |
 | `scripts/quality.gd` | Senkt die Bildqualität, wenn der Rechner zu langsam ist |
 | `scripts/player.gd`, `scripts/machine.gd` | Laufen und Fahren |
 | `scripts/wares.gd` | Welches Modell zu welcher Ladenware gehört |
-| `scripts/low_poly.gd` | Baukasten für einfache Formen in der Umgebung und bei den seltenen Funden |
+| `scripts/low_poly.gd` | Baukasten für einfache Formen bei den seltenen Funden |
 | `locale/texts.csv` | Alle Texte auf Deutsch und Englisch |
 | `models/junk.glb`, `textures/objects*.webp` | Alle Gegenstände, Werkzeuge, das Bohrfahrzeug, die Hütte und der Computer mit ihrer gemeinsamen Textur |
 | `models/worker.bin`, `textures/worker/` | Körper, Kleidung und Haare der Figur |
+| `models/yard.glb`, `textures/yard/`, `shaders/` | Autowracks, Container, Zaun und Kran, dazu Rost, Boden, Pflanzen und Wolken |
 | `tools/junk/` | Baut die Modelle und die Textur, siehe unten |
+| `tools/yard/` | Baut den Schrottplatz, siehe unten |
 | `tools/worker/` | Baut die Figur, siehe unten |
-| `tools/make_textures.py` | Erzeugt den Untergrund zwischen den Gegenständen und den Kies |
+| `tools/make_textures.py` | Erzeugt den Untergrund zwischen den Gegenständen |
 
 ## Automatischer Spieltest
 
@@ -85,6 +88,20 @@ python3 tools/junk/make_models.py
 Werkzeuge und Waren stehen in `gear_models.py`, das Bohrfahrzeug in `vehicle.py`, Hütte und Computer in `shop_models.py`, die Grundformen in `shapes.py`.
 Ein neuer Gegenstand braucht eine Funktion in `make_models.py` und einen Eintrag in `LAYERS` in `scripts/junk.gd`.
 
+## Schrottplatz ändern
+
+```
+python3 tools/yard/make_metal.py <Ordner mit materials.png>
+python3 tools/yard/make_ground.py
+python3 tools/yard/make_trees.py
+python3 tools/yard/make_sky.py
+python3 tools/yard/make_yard.py
+```
+
+Die ersten vier Programme machen die Texturen: Rost und abgeplatzten Lack, Kies, Erde, Gras und Unkraut, die Bäume und die Wolken. Sie rechnen je bis zu vier Minuten.
+`make_yard.py` baut die Autos (`cars.py`), Container, Zaun und Kran (`buildings.py`) aus den Grundformen in `metalwork.py`. Mit Namen dahinter baut es nur diese Teile.
+Farbe, Alter und Rostmuster bekommt jedes Teil erst im Spiel, deshalb sieht jedes Wrack anders aus. Wo etwas steht, legt `scripts/surroundings.gd` fest.
+
 ## Figur ändern
 
 ```
@@ -99,7 +116,7 @@ Neue Kleidungsstücke, Frisuren und Farben brauchen einen Eintrag in `make_worke
 Die Figur beruht auf dem Körper, der Kleidung und den Haaren von [MakeHuman](http://www.makehumancommunity.org). Das Projekt hat dieses Material inzwischen unter CC0 freigegeben. Verwendet wurde das ältere Paket `makehuman-data` 1.1.1, in dessen Dateien noch die AGPL genannt ist. Vor dem Verkauf sollte man die Lizenz deshalb noch einmal prüfen oder die Figur aus der neuen Version bauen.
 
 Die Bilder für die Gegenstände wurden mit KI erzeugt (ElevenLabs, Modell Seedream). Das muss auf Steam im Fragebogen zum Inhalt angegeben werden.
-Die Marken auf Dosen und Kartons sind erfunden. Vor dem Verkauf sollte man prüfen, ob es sie doch gibt.
+Die Marken auf Dosen und Kartons und die Namen auf den Containern sind erfunden. Vor dem Verkauf sollte man prüfen, ob es sie doch gibt.
 
 Die Schrift [Lilita One](https://fonts.google.com/specimen/Lilita+One) steht unter der SIL Open Font License, siehe `fonts/lilita_one_license.txt`.
 Die Schrift [DejaVu Sans Mono](https://dejavu-fonts.github.io) darf ebenfalls frei verwendet und mitgeliefert werden, siehe `fonts/dejavu_license.txt`.

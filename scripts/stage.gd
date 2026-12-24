@@ -3,7 +3,7 @@ extends Node3D
 ## The own worker in front of the heap: the picture behind the main menu.
 
 ## In front of the heap, where nobody can dig.
-const FLOOR := Vector3(-4.5, 0.0, 13.7)
+const FLOOR := Vector3(-4.5, -0.05, 13.7)
 const FOV := 40.0
 ## Where the camera stands for the whole worker and for the face, seen from the floor below the worker. For the face
 ## it stands as high as the eyes.
@@ -35,7 +35,34 @@ func _ready() -> void:
 	lamp.light_energy = 1.1
 	lamp.light_color = Color(1.0, 0.98, 0.95)
 	add_child(lamp)
+	add_child(_soft_shadow())
 	hide()
+
+
+## The darkness below the soles, so that the worker stands firmly on the ground.
+func _soft_shadow() -> MeshInstance3D:
+	var fading := Gradient.new()
+	fading.colors = PackedColorArray([Color(0.0, 0.0, 0.0, 0.62), Color(0.0, 0.0, 0.0, 0.34), Color(0.0, 0.0, 0.0, 0.0)])
+	fading.offsets = PackedFloat32Array([0.0, 0.45, 1.0])
+	var picture := GradientTexture2D.new()
+	picture.gradient = fading
+	picture.fill = GradientTexture2D.FILL_RADIAL
+	picture.fill_from = Vector2(0.5, 0.5)
+	picture.fill_to = Vector2(1.0, 0.5)
+	picture.width = 128
+	picture.height = 128
+	var look := StandardMaterial3D.new()
+	look.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	look.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	look.albedo_texture = picture
+	var spot := MeshInstance3D.new()
+	var plane := PlaneMesh.new()
+	plane.size = Vector2(0.95, 0.8)
+	spot.mesh = plane
+	spot.material_override = look
+	spot.position.y = 0.004
+	spot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return spot
 
 
 func _process(delta: float) -> void:

@@ -1,4 +1,4 @@
-"""Draws the tileable textures for the scrap heap and the yard. Needs Pillow and numpy.
+"""Draws the tileable texture for the inside of the scrap heap. Needs Pillow and numpy.
 
 python3 tools/make_textures.py
 """
@@ -119,20 +119,5 @@ def make_junk():
 	Image.fromarray(np.uint8(normal * 127 + 128)).save(OUT / "junk_normal.png")
 
 
-def make_gravel():
-	size = 512
-	image = Image.new("RGB", (size, size), (150, 140, 126))
-	layer = ImageDraw.Draw(image)
-	for i in range(5200):
-		x, y, r = random.random() * size, random.random() * size, random.uniform(1.5, 6)
-		tone = random.uniform(0.72, 1.18)
-		stone = shade(random.choice([(150, 140, 126), (160, 152, 140), (132, 124, 114), (146, 132, 112)]), tone)
-		for ox in (-size, 0, size):
-			for oy in (-size, 0, size):
-				layer.ellipse([x + ox - r, y + oy - r * 0.8, x + ox + r, y + oy + r * 0.8], fill=stone)
-	image.save(OUT / "gravel.jpg", quality=86)
-
-
 OUT.mkdir(exist_ok=True)
 make_junk()
-make_gravel()
