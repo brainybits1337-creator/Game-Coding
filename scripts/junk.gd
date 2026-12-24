@@ -32,6 +32,10 @@ const KILOS := {
 	"circuit": 0.8, "keyboard": 1.0, "cables_black": 1.0, "cables_red": 1.0,
 }
 
+## What is closer to the eyes than the first number is invisible, from the second one on everything is there.
+const CLEAR_ON_FOOT := Vector2(0.3, 0.75)
+const CLEAR_IN_CAB := Vector2(0.9, 1.4)
+
 class Item:
 	var kind: String
 	var layer: int
@@ -60,11 +64,15 @@ static func material() -> StandardMaterial3D:
 		_material = create_material()
 		_material.vertex_color_use_as_albedo = true
 		_material.vertex_color_is_srgb = true
-		# What is right in front of the eyes must not block the view.
 		_material.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_DITHER
-		_material.distance_fade_min_distance = 0.3
-		_material.distance_fade_max_distance = 0.75
+		keep_clear(CLEAR_ON_FOOT)
 	return _material
+
+
+## What sticks out of the heap right in front of the eyes must not block the view.
+static func keep_clear(distances: Vector2) -> void:
+	material().distance_fade_min_distance = distances.x
+	material().distance_fade_max_distance = distances.y
 
 
 static func create_material() -> StandardMaterial3D:

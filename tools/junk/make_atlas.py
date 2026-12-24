@@ -1,4 +1,4 @@
-"""Builds the texture atlas of all junk objects from three generated picture sheets.
+"""Builds the texture atlas of all objects from three generated picture sheets and the drawings in drawn.py.
 
 usage: python3 tools/junk/make_atlas.py <folder with materials.png, devices.png, prints.png>
 
@@ -8,14 +8,18 @@ roughness (green) and metal (blue).
 """
 import json
 import sys
+from concurrent.futures import ProcessPoolExecutor
+from itertools import repeat
 from pathlib import Path
 
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
+from drawn import DRAWN
+
 ROOT = Path(__file__).resolve().parents[2]
 SHEET = 1200  # The coordinates below refer to sheets of this size.
-GRID = 8
+COLUMNS, ROWS = 8, 10
 TILE = 512
 FONT = ROOT / "tools/junk/label_font.ttf"
 
@@ -118,6 +122,14 @@ def remove_brands(sheets):
     draw.text((452 * scale, 44 * scale), "Kruse", font=font, fill=(250, 240, 215), anchor="mm")
 
 
+def draw_tile(name, photos):
+    """The picture and the relief of a drawn tile in the size of the atlas."""
+    picture, height = DRAWN[name][0](photos)
+    if height is not None:
+        height = np.asarray(Image.fromarray(height.astype(np.float32)).resize((TILE, TILE), Image.BOX))
+    return picture.resize((TILE, TILE), Image.LANCZOS), height
+
+
 def main():
     source = Path(sys.argv[1])
     sheets = {name: Image.open(source / f"{name}.png").convert("RGB") for name in ("materials", "devices", "prints")}
@@ -133,13 +145,19 @@ def main():
         tiles[name] = Image.fromarray((np.clip(np.array(color) * light[..., None], 0, 255)).astype(np.uint8))
         surface[name] = (rough, metal)
 
-    assert len(tiles) <= GRID * GRID
-    side = GRID * TILE
-    atlas = Image.new("RGB", (side, side), (110, 100, 90))
-    detail = Image.new("RGB", (side, side), (255, 200, 0))
+    photos, reliefs = dict(tiles), {}
+    with ProcessPoolExecutor() as pool:
+        for name, (picture, height) in zip(DRAWN, pool.map(draw_tile, DRAWN, repeat(photos))):
+            tiles[name], reliefs[name] = picture, height
+            surface[name] = DRAWN[name][1:]
+
+    assert len(tiles) <= COLUMNS * ROWS
+    size = (COLUMNS * TILE, ROWS * TILE)
+    atlas = Image.new("RGB", size, (110, 100, 90))
+    detail = Image.new("RGB", size, (255, 200, 0))
     places = {}
     for index, name in enumerate(tiles):
-        column, row = index % GRID, index // GRID
+        column, row = index % COLUMNS, index // COLUMNS
         places[name] = (column, row)
         atlas.paste(tiles[name], (column * TILE, row * TILE))
         rough, metal = surface[name]
@@ -152,7 +170,11 @@ def main():
         detail.paste(Image.fromarray(pixels), (column * TILE, row * TILE))
 
     # Bright means high. That is not always true, but gives every surface a fine relief.
-    height = np.asarray(atlas.convert("L").filter(ImageFilter.GaussianBlur(1.6)), dtype=np.float32) / 255.0
+    height = np.array(atlas.convert("L").filter(ImageFilter.GaussianBlur(1.6)), dtype=np.float32) / 255.0
+    for name, relief in reliefs.items():
+        if relief is not None:
+            left, top = (place * TILE for place in places[name])
+            height[top:top + TILE, left:left + TILE] = relief
     slope_x = (np.roll(height, -1, 1) - np.roll(height, 1, 1)) * 2.2
     slope_y = (np.roll(height, -1, 0) - np.roll(height, 1, 0)) * 2.2
     length = np.sqrt(slope_x ** 2 + slope_y ** 2 + 1.0)
@@ -161,11 +183,11 @@ def main():
 
     out = ROOT / "textures"
     atlas.save(out / "objects.webp", quality=88, method=5)
-    normal.resize((side // 2, side // 2), Image.LANCZOS).save(out / "objects_normal.webp", quality=88, method=5)
-    detail.resize((side // 4, side // 4), Image.LANCZOS).save(out / "objects_surface.webp", quality=85, method=5)
+    normal.resize((size[0] // 2, size[1] // 2), Image.LANCZOS).save(out / "objects_normal.webp", quality=88, method=5)
+    detail.resize((size[0] // 4, size[1] // 4), Image.LANCZOS).save(out / "objects_surface.webp", quality=85, method=5)
     (ROOT / "tools/junk/places.json").write_text(json.dumps(places, indent=1))
     tiles["grime"].save(out / "grime.webp", quality=88)
-    atlas.resize((1600, 1600)).save("/tmp/tex/atlas.jpg")
 
 
-main()
+if __name__ == "__main__":
+    main()

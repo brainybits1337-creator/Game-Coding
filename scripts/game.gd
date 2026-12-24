@@ -203,14 +203,15 @@ func enter_machine() -> void:
 	machine.driven = true
 	view.pitch_limit = Machine.PITCH_LIMIT
 	view.turn(Vector2.ZERO)
+	Junk.keep_clear(Junk.CLEAR_IN_CAB)
 	hud.toast(tr("MACHINE_HELP"))
 
 
 func leave_machine() -> void:
 	driving = false
 	machine.driven = false
-	# The space behind the vehicle has just been cut free or is above ground.
-	player.global_position = machine.global_position - view.direction() * 1.7 + Vector3.UP * 0.6
+	Junk.keep_clear(Junk.CLEAR_ON_FOOT)
+	player.global_position = machine.exit()
 	terrain.dig(player.global_position, 1.3, Shop.drill_power(owned))
 	player.active = true
 	view.pitch_limit = 1.5
@@ -252,6 +253,7 @@ func _reset() -> void:
 	scrap.fill(0.0)
 	won = false
 	driving = false
+	Junk.keep_clear(Junk.CLEAR_ON_FOOT)
 	player.global_position = START
 	player.active = false
 	view.pitch_limit = 1.5
@@ -286,6 +288,8 @@ func _apply_upgrades() -> void:
 		machine.drill_requested.connect(_on_drill)
 		add_child(machine)
 		machine.global_position = Surroundings.MACHINE_SPOT
+	if owned.has("UP_DRILL"):
+		machine.use_drill("drill_diamond")
 
 
 func _on_dig(point: Vector3) -> void:
@@ -301,7 +305,7 @@ func _cut(point: Vector3, radius: float, power: int, share: float, sound: String
 	loose.spill(point, position_now() + Vector3.UP, terrain.dig(point, radius, power), share)
 	var hardness := Terrain.hardness_at(point)
 	_dust.global_position = point
-	_dust.color = Terrain.color_at(point).darkened(0.15)
+	_dust.mesh = Junk.mesh("bits_%d" % Terrain.layer_at(point))
 	_dust.restart()
 	if sound == "grind":
 		_sparks.global_position = point
@@ -427,23 +431,19 @@ func _detect(here: Vector3, delta: float) -> float:
 	return strength
 
 
+## Bits of the things that are dug out.
 func _build_dust() -> void:
-	var crumb := BoxMesh.new()
-	crumb.size = Vector3(0.09, 0.03, 0.07)
-	var look := StandardMaterial3D.new()
-	look.vertex_color_use_as_albedo = true
-	look.vertex_color_is_srgb = true
-	crumb.material = look
-	var shades := Gradient.new()
-	shades.colors = PackedColorArray([Color(0.9, 0.35, 0.3), Color(0.4, 0.55, 0.85), Color(0.95, 0.92, 0.85), Color(0.5, 0.42, 0.34)])
-	shades.offsets = PackedFloat32Array([0.0, 0.3, 0.6, 1.0])
-	_dust.color_initial_ramp = shades
-	_dust.mesh = crumb
+	_dust.mesh = Junk.mesh("bits_0")
+	_dust.material_override = Junk.create_material()
 	_dust.emitting = false
 	_dust.one_shot = true
 	_dust.explosiveness = 1.0
-	_dust.amount = 18
-	_dust.lifetime = 0.6
+	_dust.amount = 8
+	_dust.lifetime = 0.7
+	_dust.particle_flag_rotate_y = true
+	_dust.angle_max = 360.0
+	_dust.angular_velocity_min = -400.0
+	_dust.angular_velocity_max = 400.0
 	_dust.direction = Vector3.UP
 	_dust.spread = 80.0
 	_dust.initial_velocity_min = 1.5

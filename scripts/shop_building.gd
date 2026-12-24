@@ -67,23 +67,28 @@ func _light(at: Vector3, energy: float) -> void:
 
 
 func _fill_shelves() -> void:
-	_ware("UP_PACK", Vector3(-2.4, 1.72, 1.4), 0.55, PI)
-	_ware("UP_PACK", Vector3(-1.6, 1.72, 1.4), 0.55, PI + 0.3)
-	_ware("UP_LAMP", Vector3(1.45, 1.5, 1.4), 0.42, PI - 0.3)
-	_ware("UP_LAMP", Vector3(2.2, 1.5, 1.4), 0.42, PI + 0.2)
-	_ware("UP_GRINDER", Vector3(-1.9, 2.5, 1.45), 0.6, PI)
-	_ware("UP_DRILL", Vector3(1.9, 2.4, 1.35), 0.42, 0.7)
-	_ware("UP_CLAW", Vector3(-0.55, 2.2, 1.6), 0.95, PI)
-	_ware("UP_DETECTOR", Vector3(0.6, 2.1, 1.45), 0.8, 0.9)
+	_ware("UP_PACK", Vector3(-2.3, 1.64, 1.4), Vector3(0.0, PI + 0.1, 0.0))
+	_ware("UP_PACK", Vector3(-1.6, 1.64, 1.4), Vector3(0.0, PI - 0.25, 0.0))
+	_ware("UP_LAMP", Vector3(1.4, 1.41, 1.4), Vector3(0.0, PI + 0.3, 0.0))
+	_ware("UP_LAMP", Vector3(1.86, 1.41, 1.42), Vector3(0.0, PI - 0.15, 0.0))
+	_ware("UP_LAMP", Vector3(2.32, 1.41, 1.4), Vector3(0.0, PI - 0.4, 0.0))
+	_ware("UP_GRINDER", Vector3(-1.95, 2.22, 1.4), Vector3(0.0, PI / 2.0 + 0.15, 0.0))
+	_ware("UP_MAGNET", Vector3(1.45, 2.32, 1.42), Vector3(0.0, PI + 0.15, 0.0))
+	_ware("UP_MAGNET", Vector3(2.1, 2.32, 1.42), Vector3(0.0, PI - 0.2, 0.0))
+	# These hang on nails in the wall.
+	_ware("UP_CLAW", Vector3(-0.7, 1.95, 1.58), Vector3(PI / 2.0, 0.0, 0.1))
+	_ware("UP_DETECTOR", Vector3(0.75, 2.0, 1.4), Vector3(0.0, PI / 2.0, 0.0))
+	_ware("UP_VACUUM", Vector3(2.15, 0.42, -2.05), Vector3(0.0, PI, 0.0))
+	_ware("UP_DRILL", Vector3(-4.7, 0.0, 0.0), Vector3(PI / 2.0, 0.0, 0.0))
+	_solid(Vector3(0.7, 0.9, 0.5), Vector3(2.15, 0.45, -2.05))
+	_solid(Vector3(0.9, 1.1, 0.9), Vector3(-4.7, 0.55, 0.0))
 
 
-func _ware(key: String, at: Vector3, size: float, turn: float) -> void:
-	var holder := Node3D.new()
-	holder.position = at
-	holder.rotation.y = turn
-	holder.scale = Vector3.ONE * size
-	holder.add_child(Wares.create(key))
-	add_child(holder)
+func _ware(key: String, at: Vector3, turn: Vector3) -> void:
+	var visual := Wares.create(key)
+	visual.position = at
+	visual.rotation = turn
+	add_child(visual)
 
 
 ## Things around the hut that were too good for the heap.

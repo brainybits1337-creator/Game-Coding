@@ -35,7 +35,7 @@ func _ready() -> void:
 	_place(_scrap, 20, Control.PRESET_TOP_LEFT, Vector2(28, 94))
 	_place(_depth, 20, Control.PRESET_TOP_LEFT, Vector2(28, 122))
 	_place(_prompt, 24, Control.PRESET_CENTER_BOTTOM, Vector2(0, -150))
-	_place(_toast, 26, Control.PRESET_CENTER_TOP, Vector2(0, 110), GOLD)
+	_place(_toast, 26, Control.PRESET_CENTER_TOP, Vector2(0, 160), GOLD)
 	var name_label := Label.new()
 	_place(name_label, 16, Control.PRESET_CENTER_BOTTOM, Vector2(0, -74), SOFT)
 	name_label.text = "DETECTOR"

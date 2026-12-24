@@ -41,6 +41,7 @@ func _ready() -> void:
 	capsule.height = 1.7
 	_shape.shape = capsule
 	add_child(_shape)
+	collision_mask = 1 | Machine.LAYER
 	floor_max_angle = deg_to_rad(56.0)
 	floor_snap_length = 0.3
 	_build_tools()
@@ -112,7 +113,7 @@ func _dig() -> void:
 	var query := PhysicsRayQueryParameters3D.create(from, to)
 	query.exclude = [get_rid()]
 	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	if hit:
+	if hit and not hit.collider.collision_layer & Machine.LAYER:
 		dig_requested.emit(hit.position)
 
 

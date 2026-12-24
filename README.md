@@ -24,9 +24,10 @@ Du gräbst dich mit Brechstange, Schrottgreifer, Trennschleifer und Bohrfahrzeug
 | `scripts/view.gd` | Kamera und Stirnlampe, auch die Fahrt zum Computer |
 | `scripts/quality.gd` | Senkt die Bildqualität, wenn der Rechner zu langsam ist |
 | `scripts/player.gd`, `scripts/machine.gd` | Laufen und Fahren |
-| `scripts/low_poly.gd`, `scripts/wares.gd` | Baukasten für 3D-Modelle, Modelle der Ladenwaren |
+| `scripts/wares.gd` | Welches Modell zu welcher Ladenware gehört |
+| `scripts/low_poly.gd` | Baukasten für einfache Formen in der Umgebung und bei den seltenen Funden |
 | `locale/texts.csv` | Alle Texte auf Deutsch und Englisch |
-| `models/junk.glb`, `textures/objects*.webp` | Alle Gegenstände, die Hütte und der Computer mit ihrer gemeinsamen Textur |
+| `models/junk.glb`, `textures/objects*.webp` | Alle Gegenstände, Werkzeuge, das Bohrfahrzeug, die Hütte und der Computer mit ihrer gemeinsamen Textur |
 | `tools/junk/` | Baut die Modelle und die Textur, siehe unten |
 | `tools/make_textures.py` | Erzeugt den Untergrund zwischen den Gegenständen und den Kies |
 
@@ -57,7 +58,8 @@ python3 tools/junk/make_atlas.py <Ordner mit materials.png, devices.png und prin
 python3 tools/junk/make_models.py
 ```
 
-`make_atlas.py` schneidet die Bilder zu einer gemeinsamen Textur zurecht, `make_models.py` baut daraus die Modelle. Hütte und Computer stehen in `shop_models.py`, die Grundformen in `shapes.py`.
+`make_atlas.py` schneidet die Bilder zu einer gemeinsamen Textur zurecht und zeichnet die Kacheln aus `drawn.py` dazu, zum Beispiel Segeltuch, Warnstreifen und Armaturen. `make_models.py` baut daraus die Modelle.
+Werkzeuge und Waren stehen in `gear_models.py`, das Bohrfahrzeug in `vehicle.py`, Hütte und Computer in `shop_models.py`, die Grundformen in `shapes.py`.
 Ein neuer Gegenstand braucht eine Funktion in `make_models.py` und einen Eintrag in `LAYERS` in `scripts/junk.gd`.
 
 ## Fremdes Material

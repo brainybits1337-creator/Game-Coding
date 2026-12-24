@@ -8,7 +8,7 @@ from mathutils import Euler, Vector, noise
 
 ROOT = Path(__file__).resolve().parents[2]
 PLACES = json.loads((ROOT / "tools/junk/places.json").read_text())
-GRID = 8
+COLUMNS, ROWS = 8, 10
 EDGE = 0.025  # Stay away from the neighbouring tiles.
 FRONT, BACK, LEFT, RIGHT, TOP, BOTTOM = range(6)
 
@@ -29,7 +29,7 @@ class Tile:
             fold = value % 2.0
             value = value if count == 1 else (fold if fold <= 1.0 else 2.0 - fold)
             points.append(EDGE + (low + value * (high - low)) * (1.0 - 2.0 * EDGE))
-        return (self.column + points[0]) / GRID, 1.0 - (self.row + 1.0 - points[1]) / GRID
+        return (self.column + points[0]) / COLUMNS, 1.0 - (self.row + 1.0 - points[1]) / ROWS
 
 
 def piece(name, size=0.4):
@@ -151,7 +151,7 @@ def disc(radius, height, look, sides=16, bulge=0.0, up=True, squash=1.0, rings=1
 
 
 def tube(path, radius, look, sides=7):
-    """A pipe along a line of points."""
+    """A pipe along a line of points. `radius` is a number or a list with one per point."""
     path = [Vector(p) for p in path]
     frames = []
     side = None
@@ -164,9 +164,10 @@ def tube(path, radius, look, sides=7):
     count = len(path) - 1
 
     def place(u, v):
-        point, right, up = frames[round(v * count)]
-        angle = -u * 2.0 * pi
-        return point + (right * cos(angle) + up * sin(angle)) * radius
+        index = round(v * count)
+        point, right, up = frames[index]
+        angle = u * 2.0 * pi
+        return point + (right * cos(angle) + up * sin(angle)) * (radius[index] if isinstance(radius, list) else radius)
     return Shape().grid(place, sides, count, look)
 
 
@@ -217,3 +218,87 @@ def loft(rings, look, uv):
     def place(u, v):
         return rings[round(v * steps)][round(u * sides)]
     return Shape().grid(place, sides, steps, look, lambda u, v: uv(place(u, v)))
+
+
+def spot(name, left, bottom, right, top):
+    """An exact part of a tile, for pictures with a frame of their own."""
+    return Tile(name, tuple((value - EDGE) / (1.0 - 2.0 * EDGE) for value in (left, bottom, right, top)))
+
+
+def resample(path, count, closed=False):
+    """`count` points with equal distances along a line. A closed line does not repeat its first point."""
+    path = [Vector(p) for p in path] + ([Vector(path[0])] if closed else [])
+    lengths = [0.0]
+    for a, b in zip(path, path[1:]):
+        lengths.append(lengths[-1] + (b - a).length)
+    result, index = [], 0
+    for i in range(count):
+        wanted = lengths[-1] * i / (count if closed else count - 1)
+        while index < len(path) - 2 and lengths[index + 1] < wanted:
+            index += 1
+        part = (wanted - lengths[index]) / max(lengths[index + 1] - lengths[index], 1e-9)
+        result.append(path[index].lerp(path[index + 1], min(part, 1.0)))
+    return result
+
+
+def hose(path, radius, look, rib=0.03, depth=0.12, sides=10):
+    """A corrugated hose through some points."""
+    line = curve(path, 5)
+    length = sum((b - a).length for a, b in zip(line, line[1:]))
+    count = max(2, round(length / rib)) * 2 + 1
+    wide = [radius * (1.0 + (depth if i % 2 else -depth)) for i in range(count)]
+    return tube(resample(line, count), wide, look, sides)
+
+
+def sweep(path, outline, look, up=(0, 0, 1), closed=False, caps=None):
+    """Pulls a flat outline of (side, up) points, listed counterclockwise, along a path.
+
+    `outline` can also be a list with one outline per point, all with the same number of corners."""
+    path = [Vector(p) for p in path]
+    path = path + [path[0]] if closed else path
+    frames, last = [], len(path) - 1
+    for i, point in enumerate(path):
+        before = path[last - 1] if closed and i == 0 else path[max(i - 1, 0)]
+        after = path[1] if closed and i == last else path[min(i + 1, last)]
+        way = (after - before).normalized()
+        side = way.cross(Vector(up)).normalized()
+        frames.append((point, side, side.cross(way)))
+    rings = outline if isinstance(outline[0][0], (tuple, list)) else [outline] * (last + 1)
+    ring = list(rings[0]) + [rings[0][0]]
+    around = len(ring) - 1
+
+    def corner(index, u):
+        point, side, high = frames[index]
+        a, b = rings[index][round(u * around) % around]
+        return point + side * a + high * b
+    shape = Shape().grid(lambda u, v: corner(round(v * last), 1.0 - u), around, last, look)
+    if caps:
+        size = 2.0 * max(max(abs(a), abs(b)) for a, b in ring)
+
+        def flat(u, v):
+            a, b = ring[round(u * around)]
+            return 0.5 + v * a / size, 0.5 + v * b / size
+        shape.grid(lambda u, v: frames[last][0].lerp(corner(last, u), v), around, 1, caps, flat)
+        shape.grid(lambda u, v: frames[0][0].lerp(corner(0, 1.0 - u), v), around, 1, caps, lambda u, v: flat(1.0 - u, v))
+    return shape
+
+
+def aim(way):
+    """The turn that lets something that looks up the z axis look along `way`."""
+    return Vector((0, 0, 1)).rotation_difference(Vector(way)).to_euler()
+
+
+def bolt(size=0.012, look="steel"):
+    """A hexagon head on a washer, looking up."""
+    outline = [(size * 1.5, 0.0), (size * 1.5, size * 0.25), (size, size * 0.25), (size, size * 0.9), (size * 0.75, size * 1.1), (0.0, size * 1.1)]
+    return lathe(outline, piece(look, 0.15), 6)
+
+
+def rounded(width, height, radius, steps=3):
+    """A rounded rectangle for sweep()."""
+    points = []
+    for corner, (side, up) in enumerate(((1, -1), (1, 1), (-1, 1), (-1, -1))):
+        for i in range(steps + 1):
+            angle = (corner - 1 + i / steps) * pi / 2.0
+            points.append((side * (width / 2.0 - radius) + radius * cos(angle), up * (height / 2.0 - radius) + radius * sin(angle)))
+    return points

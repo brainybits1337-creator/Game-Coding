@@ -13,7 +13,9 @@ from mathutils import Vector, noise
 
 from shapes import (
     BACK, BOTTOM, FRONT, ROOT, TOP, Shape, Tile, box, crop, curve, disc, lathe, piece, plate, tube)
+from gear_models import backpack, claw, crowbar, detector, grinder, helmet, magnet, nozzle, nut, screw, vacuum
 from shop_models import computer, computer_screen, hut
+from vehicle import drill_head, lights, machine
 
 
 # ---------------------------------------------------------------- household
@@ -534,57 +536,34 @@ def cables(look, seed):
     return shape.add(box((0.07, 0.045, 0.035), "white_plastic", 0.006), (0.45, -0.01, 0.0), (0, 0, -0.6))
 
 
-# ---------------------------------------------------------------- tools, pointing forwards along the y axis
+# ---------------------------------------------------------------- what flies around while digging
 
-def crowbar():
-    line = curve([(0, -0.5, 0.0), (0, 0.38, 0.0), (0, 0.52, 0.02), (0, 0.55, 0.13), (0, 0.46, 0.17)], 5)
-    shape = tube(line, 0.019, Tile("red_paint", (0.1, 0, 0.5, 1), (1, 3)), 8)
-    shape.add(tube([(0, 0.485, 0.16), (0, 0.40, 0.185)], 0.02, piece("steel", 0.3), 8), scale=(1.5, 1, 1))
-    shape.add(box((0.05, 0.1, 0.012), "steel", 0.004), (0, -0.53, 0.0), (0.2, 0, 0))
-    return shape.add(tube([(0, -0.42, 0.0), (0, -0.2, 0.0)], 0.024, piece("rubber", 0.5), 8))
+def shard(look):
+    """A torn and slightly bent piece."""
+    size, curl = random.uniform(0.026, 0.05), random.uniform(-0.6, 0.6)
+    corners = [Vector((x * random.uniform(0.5, 1.0), y * random.uniform(0.5, 1.0), 0)) * size for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
 
-
-def claw():
-    shape = tube([(0, -0.55, 0), (0, 0.3, 0)], 0.022, Tile("yellow_paint", (0.1, 0.1, 0.5, 0.9), (1, 3)), 10)
-    shape.add(tube([(0, -0.56, 0), (0, -0.32, 0)], 0.03, piece("rubber", 0.5), 10))
-    shape.add(tube([(0, -0.1, 0), (0, 0.02, 0)], 0.028, piece("rubber", 0.4), 10))
-    shape.add(lathe([(0.0, 0.0), (0.05, 0.0), (0.06, 0.03), (0.06, 0.08), (0.03, 0.12), (0.0, 0.12)], piece("steel", 0.6), 12), (0, 0.38, 0), (pi / 2, 0, 0))
-    for i in range(4):
-        angle = pi / 4 + i * pi / 2
-        x, z = cos(angle), sin(angle)
-        line = curve([(0.03 * x, 0.36, 0.03 * z), (0.17 * x, 0.42, 0.17 * z), (0.18 * x, 0.6, 0.18 * z), (0.05 * x, 0.7, 0.05 * z)], 4)
-        shape.add(tube(line, 0.016, piece("red_paint", 0.4), 6))
-        shape.add(tube([(0.07 * x, 0.685, 0.07 * z), (0.03 * x, 0.72, 0.03 * z)], 0.02, piece("steel", 0.3), 6))
-    return shape
+    def place(u, v):
+        point = corners[0].lerp(corners[1], u).lerp(corners[3].lerp(corners[2], u), v)
+        return point.x, point.y, curl * point.x * point.x / size
+    return plate(place, 2, 1, piece(look, 0.25), piece(look, 0.25), 0.004)
 
 
-def grinder():
+def bits(looks, others=()):
+    """A handful of small pieces. The game throws several of these at once."""
     shape = Shape()
-    shape.add(lathe([(0.0, -0.36), (0.032, -0.36), (0.04, -0.33), (0.036, -0.2), (0.05, -0.08), (0.056, 0.08), (0.05, 0.12), (0.0, 0.12)], Tile("yellow_paint", (0.05, 0.05, 0.95, 0.95)), 14), turn=(-pi / 2, 0, 0))
-    shape.add(lathe([(0.034, -0.37), (0.045, -0.34), (0.042, -0.19)], piece("rubber", 0.6), 14), turn=(-pi / 2, 0, 0))
-    shape.add(box((0.1, 0.12, 0.09), "steel", 0.025), (0, 0.16, 0.0))
-    shape.add(tube([(0.04, 0.15, 0.01), (0.2, 0.15, 0.03)], 0.02, piece("rubber", 0.5), 9))
-    blade = lathe([(0.0, 0.004), (0.16, 0.004), (0.16, -0.004), (0.0, -0.004)], Tile("steel", (0.05, 0.05, 0.95, 0.95), (6, 1)), 28)
-    shape.add(blade, (0.0, 0.2, -0.065))
-    shape.add(lathe([(0.03, 0.012), (0.03, -0.02), (0.0, -0.022)], piece("rust", 0.3), 10), (0.0, 0.2, -0.065))
-    guard = lathe([(0.03, 0.03), (0.17, 0.03), (0.175, 0.02), (0.175, -0.015)], piece("dark_plastic", 0.7), 16, arc=0.5)
-    back = lathe([(0.175, -0.015), (0.172, 0.018), (0.165, 0.026), (0.03, 0.026)], piece("dark_plastic", 0.7), 16, arc=0.5)
-    for part in (guard, back):
-        shape.add(part, (0.0, 0.2, -0.065), (0, 0, -pi / 2))
-    line = curve([(0, -0.35, 0.0), (0, -0.5, -0.02), (0.05, -0.62, -0.2)])
-    return shape.add(tube(line, 0.012, piece("rubber", 0.3), 6))
-
-
-def nozzle():
-    shape = lathe([(0.05, 0.0), (0.05, 0.5), (0.056, 0.51), (0.056, 0.56), (0.05, 0.57)], Tile("steel", (0.05, 0.05, 0.95, 0.95)), 14)
-    shape.add(lathe([(0.052, 0.55), (0.058, 0.6), (0.085, 0.66), (0.1, 0.72)], Tile("yellow_paint", (0.05, 0.05, 0.95, 0.95)), 18))
-    shape.add(lathe([(0.1, 0.71), (0.112, 0.715), (0.116, 0.745), (0.104, 0.75), (0.05, 0.6)], piece("rubber", 0.8), 18))
-    shape = Shape().add(shape, (0, -0.2, 0), (-pi / 2, 0, 0))
-    shape.add(tube([(0, -0.02, -0.03), (0, -0.05, -0.16)], 0.024, piece("red_plastic", 0.4), 9))
-    for i in range(9):
-        t = i / 8.0
-        shape.add(lathe([(0.05, -0.02), (0.062, 0.0), (0.05, 0.02)], piece("dark_plastic", 0.4), 12), (0.02 * i * t, -0.22 - 0.045 * i, -0.02 * i * t), (-pi / 2 + 0.05 * i, 0, 0))
+    for part in [shard(look) for look in looks] + list(others):
+        at = [random.uniform(-0.12, 0.12) for _ in range(3)]
+        shape.add(part, at, [random.uniform(0.0, 2.0 * pi) for _ in range(3)])
     return shape
+
+
+def bottle_cap():
+    return lathe([(0.02, 0.0), (0.018, 0.01), (0.014, 0.012), (0.0, 0.012), (0.014, 0.01), (0.019, 0.0)], piece("gold", 0.2), 12)
+
+
+def wire():
+    return tube(curve([(-0.05, 0, 0), (-0.01, 0.02, 0.01), (0.02, -0.02, 0.0), (0.05, 0.01, 0.02)]), 0.004, piece("red_plastic", 0.2), 5)
 
 
 MODELS = {
@@ -609,11 +588,19 @@ MODELS = {
     "bottle_crate": bottle_crate, "crowbar": crowbar, "claw": claw, "grinder": grinder, "nozzle": nozzle,
     "cables_black": lambda: cables("rubber", 0.0), "cables_red": lambda: cables("red_plastic", 2.0),
     "computer": lambda: computer(tower(), speaker()), "computer_screen": computer_screen, "hut": hut,
+    "magnet": magnet, "helmet": helmet, "vacuum": vacuum, "backpack": lambda: backpack(bottle("green_glass", True)), "detector": detector,
+    "machine": lambda: machine(gear(), motor(), barrel("blue_paint", 6.0), oil_can(), crowbar()), "machine_lights": lights,
+    # One for each layer of the heap.
+    "bits_0": lambda: bits(["cardboard"] * 3 + ["newspaper", "blue_plastic", "fabric"], [bottle_cap()]),
+    "bits_1": lambda: bits(["rust"] * 4 + ["plank_a", "wood_dark"], [nut(0.016)]),
+    "bits_2": lambda: bits(["steel", "blue_paint", "yellow_paint", "zinc", "rust"], [screw(0.06), nut(0.018)]),
+    "bits_3": lambda: bits(["circuit"] * 3 + ["dark_plastic", "beige_plastic"], [screw(0.045), wire()]),
+    "drill": lambda: drill_head("steel", "rust", False), "drill_diamond": lambda: drill_head("tin", "blue_paint", True),
 }
 
 
 # Models that keep their own origin.
-FIXED = ("crowbar", "claw", "grinder", "nozzle", "computer", "computer_screen", "hut")
+FIXED = ("crowbar", "claw", "grinder", "nozzle", "computer", "computer_screen", "hut", "machine", "machine_lights", "drill", "drill_diamond")
 
 
 def finish(name, shape, material):

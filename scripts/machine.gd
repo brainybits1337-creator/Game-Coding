@@ -10,7 +10,13 @@ const DRILL_RADIUS := 1.7
 const DRILL_DELAY := 0.14
 const PITCH_LIMIT := 0.7
 const GRAVITY := 17.0
-const SEAT := Vector3(0.0, 0.75, 0.25)
+const SEAT := Vector3(0.0, 0.86, 0.25)
+## Where the drill head turns.
+const DRILL := Vector3(0.0, -0.15, -0.95)
+## The collision layer of the vehicle. Only people on foot notice it.
+const LAYER := 2
+## How far behind the vehicle the driver gets out.
+const EXIT := 2.4
 
 var driven := false
 
@@ -18,8 +24,8 @@ var driven := false
 var pilot: Callable
 
 var _view: View
-var _body := Node3D.new()
-var _drill := Node3D.new()
+var _body := create_model()
+var _drill: MeshInstance3D = _body.get_node("Drill")
 var _wait := 0.0
 
 
@@ -28,15 +34,66 @@ func _init(view: View) -> void:
 
 
 func _ready() -> void:
-	var shape := CollisionShape3D.new()
+	# The vehicle rolls on a ball, so that it never gets stuck.
 	var ball := SphereShape3D.new()
 	ball.radius = 1.0
-	shape.shape = ball
-	add_child(shape)
+	_add_shape(self, ball, Vector3.ZERO)
+	collision_layer = LAYER
 	floor_max_angle = deg_to_rad(58.0)
 	floor_snap_length = 0.4
 	add_child(_body)
-	_build()
+	# A little narrower than the tracks, because there is not much room beside them in a tunnel.
+	var hull := StaticBody3D.new()
+	hull.collision_layer = LAYER
+	hull.collision_mask = 0
+	var cab := BoxShape3D.new()
+	cab.size = Vector3(1.5, 2.4, 2.3)
+	_add_shape(hull, cab, Vector3(0.0, 0.2, 0.1))
+	var cone := BoxShape3D.new()
+	cone.size = Vector3(0.9, 0.9, 1.1)
+	_add_shape(hull, cone, DRILL + Vector3.FORWARD * 0.6)
+	_body.add_child(hull)
+
+
+static func create_model() -> Node3D:
+	var body := Junk.model("machine")
+	var lights := Junk.model("machine_lights")
+	var glow := StandardMaterial3D.new()
+	glow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	glow.albedo_texture = preload("res://textures/objects.webp")
+	glow.albedo_color = Color(1.3, 1.25, 1.1)
+	lights.material_override = glow
+	lights.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	body.add_child(lights)
+	var drill := Junk.model("drill")
+	drill.name = "Drill"
+	drill.position = DRILL
+	body.add_child(drill)
+	return body
+
+
+func use_drill(kind: String) -> void:
+	_drill.mesh = Junk.mesh(kind)
+
+
+## The place where the driver gets out: behind the vehicle, or beside it if something is in the way.
+func exit() -> Vector3:
+	var middle := global_position + Vector3.UP * 0.6
+	var space := get_world_3d().direct_space_state
+	for turn: float in [0.0, PI / 2.0, -PI / 2.0]:
+		var way := Vector3.BACK.rotated(Vector3.UP, _body.rotation.y + turn)
+		var query := PhysicsRayQueryParameters3D.create(middle, middle + way * (EXIT + 0.6), 1)
+		if space.intersect_ray(query).is_empty():
+			return middle + way * EXIT
+	# In a tunnel only the way back has been cut.
+	return middle + Vector3.BACK.rotated(Vector3.UP, _body.rotation.y) * EXIT
+
+
+func _add_shape(body: CollisionObject3D, shape: Shape3D, at: Vector3) -> void:
+	var holder := CollisionShape3D.new()
+	holder.shape = shape
+	holder.position = at
+	body.add_child(holder)
 
 
 func _physics_process(delta: float) -> void:
@@ -56,56 +113,14 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 
 	if driven:
-		_view.follow(_body.to_global(SEAT))
+		_view.follow(global_position + _body.basis * SEAT)
+		# Everything around the driver rattles while the drill turns.
+		var rattle := 0.004 if orders.drill else 0.0
+		_body.position = Vector3(randf_range(-rattle, rattle), randf_range(-rattle, rattle), 0.0)
 		_wait -= delta
 		if orders.drill:
-			_drill.rotate_z(delta * 14.0)
+			_drill.rotate_z(-delta * 14.0)
 			if _wait <= 0.0:
 				_wait = DRILL_DELAY
 				# Slightly above the axis, so that the tunnel floor meets the tracks.
 				drill_requested.emit(global_position + forward * 1.5 + Vector3.UP * 0.5)
-
-
-func _build() -> void:
-	var yellow := _paint(Color(0.95, 0.65, 0.08), 0.5)
-	var dark := _paint(Color(0.13, 0.13, 0.15), 0.8)
-	var steel := _paint(Color(0.68, 0.7, 0.75), 0.3)
-	_box(Vector3(1.2, 0.5, 1.5), Vector3(0.0, -0.25, 0.2), yellow)
-	_box(Vector3(1.0, 0.12, 0.7), Vector3(0.0, 0.1, -0.45), yellow)
-	for side: float in [-0.72, 0.72]:
-		_box(Vector3(0.3, 0.5, 1.9), Vector3(side, -0.65, 0.1), dark)
-		_box(Vector3(0.07, 1.1, 0.07), Vector3(side * 0.75, 0.75, 0.85), dark)
-	_box(Vector3(1.2, 0.06, 0.8), Vector3(0.0, 1.32, 0.6), yellow)
-	_body.add_child(_drill)
-	_drill.position = Vector3(0.0, -0.15, -0.95)
-	for i in 5:
-		var ring := MeshInstance3D.new()
-		var mesh := CylinderMesh.new()
-		mesh.bottom_radius = 0.55 - i * 0.11
-		mesh.top_radius = mesh.bottom_radius - 0.14 if i < 4 else 0.0
-		mesh.height = 0.24
-		mesh.radial_segments = 7
-		ring.mesh = mesh
-		ring.material_override = steel if i % 2 == 0 else dark
-		ring.rotation = Vector3(-PI / 2.0, 0.0, i * 0.4)
-		ring.position.z = -0.22 * i
-		_drill.add_child(ring)
-
-
-func _box(size: Vector3, at: Vector3, material: Material) -> void:
-	var part := MeshInstance3D.new()
-	var mesh := BoxMesh.new()
-	mesh.size = size
-	part.mesh = mesh
-	part.position = at
-	part.material_override = material
-	_body.add_child(part)
-
-
-func _paint(color: Color, roughness: float) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = roughness
-	material.metallic = 0.2
-	LowPoly.add_grime(material)
-	return material

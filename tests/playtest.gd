@@ -253,6 +253,10 @@ func _grinder() -> void:
 
 
 func _machine() -> void:
+	for key: String in Shop.ITEMS:
+		var ware := Wares.create(key) as MeshInstance3D
+		_expect(ware != null and ware.mesh != null, "model for " + key)
+		ware.free()
 	game.open_shop()
 	_expect(game.buy("UP_MACHINE") and game.buy("UP_DRILL") and game.buy("UP_LAMP"), "vehicle can be bought")
 	game.resume()
@@ -267,6 +271,7 @@ func _machine() -> void:
 	game.view.aim(PI - 0.25, -0.02)
 	await _frames(5)
 	await _capture("7b_shop")
+	await _park()
 	game.enter_machine()
 	game.view.aim(0.25, -0.6)
 	_drive = {"drive": 1.0, "drill": true}
@@ -296,6 +301,32 @@ func _machine() -> void:
 	_expect(not game.terrain.density_at(game.player.position) > 0.0, "driver gets out into open space")
 
 
+## The vehicle is solid, and nobody gets out into a wall.
+func _park() -> void:
+	game.player.position = game.machine.position + Vector3(0.0, 0.0, -5.0)
+	game.view.aim(PI, 0.0)
+	_walk.move = Vector2(0.0, -1.0)
+	await _frames(90)
+	_walk.move = Vector2.ZERO
+	var gap := game.machine.position.z - game.player.position.z
+	_expect(gap > 2.2 and gap < 3.0, "the drill head stops people on foot (%.2f m)" % gap)
+	game.enter_machine()
+	var hut := game._surroundings.shop.position
+	game.machine.position = hut + Vector3(5.0, 1.2, 0.3)
+	game.view.aim(-PI / 2.0, 0.0)
+	await _frames(30)
+	game.leave_machine()
+	_expect(game.player.position.x > hut.x + 3.6, "driver gets out beside the hut, not inside (%s)" % game.player.position)
+	await _frames(30)
+	game.enter_machine()
+	game.machine.position = Surroundings.MACHINE_SPOT
+	game.view.aim(0.0, 0.0)
+	await _frames(30)
+	game.leave_machine()
+	_expect(absf(game.player.position.z - game.machine.position.z - Machine.EXIT) < 0.1, "driver gets out behind the vehicle")
+	await _frames(30)
+
+
 ## Rays from the driver have to hit something in every direction.
 func _is_sealed() -> bool:
 	game.terrain.rebuild(1000)
@@ -304,7 +335,7 @@ func _is_sealed() -> bool:
 		var direction := Vector3(randfn(0.0, 1.0), -absf(randfn(0.0, 1.0)), randfn(0.0, 1.0)).normalized()
 		var from := game.machine.global_position
 		var query := PhysicsRayQueryParameters3D.create(from, from + direction * 60.0)
-		query.exclude = [game.machine.get_rid()]
+		query.collision_mask = 1
 		if space.intersect_ray(query).is_empty():
 			return false
 	return true

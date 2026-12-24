@@ -129,7 +129,7 @@ func _build_yard() -> void:
 		_object(row[i], Vector3(-9.0 + i * 0.85, 0.55 if row[i] == "fridge" else 0.4, 20.5), PI)
 	_object("washer", Vector3(-8.5, 1.24, 20.5), PI + 0.2)
 	_object("television", Vector3(-5.6, 1.1, 20.5), PI - 0.2)
-	_object("cone", Vector3(4.6, 0.2, 14.0))
+	_object("cone", Vector3(7.0, 0.2, 13.2))
 	_object("cone", Vector3(-4.4, 0.2, 14.2), 0.6)
 	for i in 5:
 		_object("wheel", Vector3(5.6 + i * 0.28, 0.33, 18.6), PI / 2.0, 1.45)
